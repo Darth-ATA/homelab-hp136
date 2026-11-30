@@ -21,6 +21,7 @@ T1: Agregar helpers de configuración (template sensors, input_boolean, input_se
 T2: Agregar automatizaciones de inicio, hora barata, fin de ciclo, acción abrir, reset y recordatorio — automations.yaml — inline — completado
 T3: Validar sintaxis YAML de ambos archivos — inline — completado (ruby YAML load OK)
 T4: Desplegar con `./scripts/deploy-ha-config.sh` y revisar `ha core logs` — usuario — completado (deploy OK, pendiente revisión de logs por el usuario)
+T5: Actualizar documentación (ha-automation-learnings.md, ha-config/README.md) — inline — completado
 
 ## Log
 
