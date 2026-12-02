@@ -103,6 +103,111 @@ terraform import proxmox_backup_job.docker prxhp136/docker-backup
 
 ---
 
+## 4. LXC 105 (jellyfin) no arranca — dispositivo `/dev/dri/card1` inexistente
+
+**Symptom:** `pct start 105` falla con `Device /dev/dri/card1 does not exist`. El contenedor queda `stopped`.
+
+**Cause:** `/etc/pve/lxc/105.conf` tiene `dev1: /dev/dri/card1,gid=44`, pero el host solo expone `/dev/dri/card0` y `/dev/dri/renderD128`. No hay `card1`. Proxmox se niega a arrancar el contenedor si un dispositivo passthrough no existe.
+
+**Diagnose:**
+```bash
+# Ver dispositivos DRI disponibles en el host
+ls -l /dev/dri/
+
+# Ver configuración del contenedor
+cat /etc/pve/lxc/105.conf | grep "^dev"
+```
+
+**Fix:**
+```bash
+# Eliminar la línea del dispositivo inexistente
+sed -i '/^dev1: \/dev\/dri\/card1/d' /etc/pve/lxc/105.conf
+
+# Arrancar el contenedor
+pct start 105
+```
+
+**Prevención:** No añadir dispositivos passthrough en LXC configs que no existan en el host. Verificar con `ls /dev/dri/` antes de aplicar cambios de Terraform o manuales que toquen `device_passthrough`.
+
+---
+
+## 5. Jellyfin consume CPU en exceso (transcodificación por software)
+
+**Symptom:** Jellyfin (LXC 105) usa altos porcentajes de CPU incluso sin reproducción activa. El ventilador del minipc sube de revoluciones.
+
+**Cause:** `/etc/jellyfin/encoding.xml` dentro del contenedor tiene:
+```xml
+<HardwareAccelerationType>none</HardwareAccelerationType>
+```
+Aunque el dispositivo VA-API `/dev/dri/renderD128` esté pasado al contenedor, la aceleración de hardware está desactivada. Todo se procesa por CPU (`ffmpeg` por software). Además `EncodingThreadCount=-1` usa todos los hilos y `EnableThrottling=false` no los limita.
+
+**Fix:**
+```bash
+# Dentro del contenedor 105
+sed -i 's#<HardwareAccelerationType>none</HardwareAccelerationType>#<HardwareAccelerationType>Vaapi</HardwareAccelerationType>#' /etc/jellyfin/encoding.xml
+systemctl restart jellyfin
+```
+
+**Verificar:** `pct exec 105 -- curl -s -o /dev/null -w "%{http_code}" http://localhost:8096` debe devolver `302`.
+
+---
+
+## 6. Ventilador del minipc ruidoso — governor de CPU en `performance`
+
+**Symptom:** El ventilador del N100 suena fuerte continuamente. Temperaturas de zona 2/3/4 alrededor de 68 °C.
+
+**Cause:** El governor de CPU está en `performance` (frecuencia máxima constante), generando más calor del necesario para un homelab de media.
+
+**Diagnose:**
+```bash
+for g in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do echo "$g: $(cat "$g")"; done
+```
+
+**Fix:**
+```bash
+for g in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do echo "powersave" > "$g"; done
+```
+
+**Tradeoff:** `powersave` reduce calor y ruido del ventilador, pero los picos de CPU tardan un poco más en escalar frecuencia. Adecuado para un homelab de media.
+
+---
+
+## 7. Terraform `device_passthrough` no se puede gestionar vía token de API
+
+**Symptom:** `terraform apply` falla con `HTTP 403: Permission check failed (configuring device passthrough is only allowed for root@pam)` al tocar `device_passthrough` de contenedores LXC.
+
+**Cause:** El API de Proxmox requiere autenticarse exactamente como `root@pam` para configurar `device_passthrough` en contenedores LXC. Un token de API (incluso con `privsep=0` y rol `Administrator`) no pasa esa verificación porque el usuario autenticado es el token, no `root@pam`.
+
+**Fix:**
+1. Configurar `device_passthrough` manualmente en el host con `pct set <VMID> -dev0 /dev/dri/renderD128,gid=993` etc.
+2. Añadir `device_passthrough` al bloque `ignore_changes` del `lifecycle` en los archivos `.tf` de los contenedores afectados, para que Terraform no intente modificarlo.
+
+**Ejemplo en `jellyfin-container.tf` y `docker-container.tf`:**
+```hcl
+lifecycle {
+  ignore_changes = [
+    operating_system,
+    unprivileged,
+    vm_id,
+    features,
+    mount_point,
+    device_passthrough,
+  ]
+}
+```
+
+---
+
+## 8. `null_resource.zfs_snapshot_prune_manual` falla vía Terraform local-exec SSH
+
+**Symptom:** `terraform apply` falla ejecutando `/usr/local/bin/cleanup-zfs-snapshots.sh` vía SSH desde Terraform (exit status 1), pero el script funciona correctamente al ejecutarse directamente en el host Proxmox.
+
+**Cause:** Entorno diferente al ejecutar vía SSH non-interactive desde Terraform (variables de entorno, PATH, etc.).
+
+**Workaround:** El prune de snapshots ZFS ya corre por cron (`zfs_snapshot_prune_cron`). El recurso manual no es crítico. Eliminar el bloque `null_resource.zfs_snapshot_prune_manual` de `cleanup.tf` y del estado con `terraform state rm`.
+
+---
+
 ## 4. Docker backup job orphaned from Terraform
 
 **Symptom:** `backup.tf` has the docker backup job commented out with a note. The job still exists and runs on PVE, but Terraform doesn't manage it.

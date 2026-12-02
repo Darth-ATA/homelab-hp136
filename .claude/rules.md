@@ -14,6 +14,14 @@ Use `null_resource` + `local-exec` with SSH (the established codebase pattern) f
 - Cron jobs (docker prune, lxc internet check, backup alerts)
 - Docker prune scheduling
 
+### Proxmox API Token Limitation — device_passthrough
+
+The Proxmox API requires authenticating **exactly as `root@pam`** to configure `device_passthrough` on LXC containers. A Terraform API token (even with `privsep=0` and `Administrator` role) will receive `HTTP 403: Permission check failed (configuring device passthrough is only allowed for root@pam)`.
+
+**Rule:** When a container needs `device_passthrough`:
+1. Configure it manually on the host: `pct set <VMID> -dev0 /dev/dri/renderD128,gid=993`
+2. Add `device_passthrough` to the `ignore_changes` list in the container's `lifecycle` block so Terraform does not attempt to modify it.
+
 Only fall back to scripts or manual steps when Terraform is genuinely impractical.
 
 ## SSH Access to Proxmox

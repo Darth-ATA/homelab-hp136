@@ -241,16 +241,6 @@ resource "null_resource" "jellyfin_cleanup_manual" {
   }
 }
 
-resource "null_resource" "zfs_snapshot_prune_manual" {
-  triggers = {
-    manual_trigger = "run zfs snapshot prune now"
-  }
-
-  provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} '/usr/local/bin/cleanup-zfs-snapshots.sh'"
-  }
-}
-
 resource "null_resource" "deluge_ghost_cleanup_manual" {
   triggers = {
     manual_trigger = "run deluge ghost space recovery now"
