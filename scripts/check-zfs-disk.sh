@@ -125,6 +125,35 @@ get_top5_datasets() {
         awk '{printf "  %s: %s\n", $1, $2}'
 }
 
+# ─── Get ZFS Snapshots that retain unique space ───────────────────────────────
+
+get_large_snapshots() {
+    # List snapshots with unique (USED) space > 0, sorted descending.
+    # These are the ones that actually free space when destroyed.
+    # Format: NAME USED
+    zfs list -t snapshot -H -o name,used -r "$ZFS_POOL" 2>/dev/null | \
+        awk '$2 ~ /[0-9]G/ || $2 ~ /[0-9]M/ {print}' | \
+        sort -k2 -hr | \
+        head -10 | \
+        awk '{printf "  %s: %s\n", $1, $2}'
+}
+
+# ─── Get large backup files in /var/lib/vz/dump ───────────────────────────────
+
+get_large_backups() {
+    # List backup archives larger than 1G that are candidates for cleanup.
+    # Format: PATH SIZE DATE
+    find /var/lib/vz/dump -maxdepth 1 -type f -size +1G 2>/dev/null | \
+        sort -hr | \
+        head -10 | \
+        while read -r f; do
+            local sz date
+            sz=$(du -h "$f" 2>/dev/null | awk '{print $1}')
+            date=$(stat -c '%y' "$f" 2>/dev/null | cut -d' ' -f1)
+            printf "  %s (%s, %s)\n" "$f" "$sz" "$date"
+        done
+}
+
 # ─── Main Check ───────────────────────────────────────────────────────────────
 
 main() {
@@ -179,8 +208,10 @@ main() {
 
     if [[ "$usage" -ge "$WARN_THRESHOLD" ]]; then
         # ─── Warning ──────────────────────────────────────────────────────────
-        local top5
+        local top5 snaps backups
         top5=$(get_top5_datasets)
+        snaps=$(get_large_snapshots)
+        backups=$(get_large_backups)
 
         local msg
         msg=$(cat <<-EOF
@@ -192,6 +223,16 @@ Time: $now_ts
 
 *Top 5 space consumers:*
 $top5
+
+*Snapshots retaining space (safe to destroy if older backups exist):*
+$snaps
+
+*Large backups in /var/lib/vz/dump (candidates to remove):*
+$backups
+
+*Suggested cleanup:*
+  zfs destroy <snapshot-name>        # frees retained snapshot space
+  rm /var/lib/vz/dump/<old-backup>   # frees backup archive space
 EOF
 )
         PREVIOUS_STATE="warning"
