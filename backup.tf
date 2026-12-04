@@ -23,9 +23,27 @@ resource "proxmox_backup_job" "home_assistant" {
 }
 
 # Docker container (101) - Daily 03:00 (off-peak, no contention)
-# Managed manually via PVE until provider bpg/proxmox fixes PVE 9.x API compatibility.
-# The API returns `exclude-path` as JSON array which the provider can't parse.
-# Re-import when fixed: terraform import proxmox_backup_job.docker prxhp136/docker-backup
+# Re-import when ready: terraform import proxmox_backup_job.docker prxhp136/docker-backup
+# exclude-path fix available in bpg/proxmox >= 0.119.0
+resource "proxmox_backup_job" "docker" {
+  id       = "docker-backup"
+  schedule = "*-*-* 03:00"
+  storage  = "local"
+  vmid     = ["101"]
+  mode     = "snapshot"
+  compress = "zstd"
+  enabled  = true
+
+  mailnotification = "failure"
+
+  exclude_path = ["/data"]
+
+  # Daily + Last of each month
+  prune_backups = {
+    keep-daily   = "1"
+    keep-monthly = "1"
+  }
+}
 
 # Tailscale container (102) - Daily 03:45 (after CT 101)
 resource "proxmox_backup_job" "tailscale" {
