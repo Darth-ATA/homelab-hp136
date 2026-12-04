@@ -35,6 +35,7 @@ resource "proxmox_backup_job" "docker" {
   enabled  = true
 
   mailnotification = "failure"
+  mailto           = "root"
 
   exclude_path = ["/data"]
 
