@@ -118,6 +118,7 @@ resource "proxmox_virtual_environment_container" "docker" {
       vm_id,
       features,
       mount_point,
+      device_passthrough,
     ]
   }
 }

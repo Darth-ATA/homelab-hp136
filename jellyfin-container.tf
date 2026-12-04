@@ -83,6 +83,7 @@ resource "proxmox_virtual_environment_container" "jellyfin" {
       vm_id,
       features,
       mount_point,
+      device_passthrough,
     ]
   }
 }
