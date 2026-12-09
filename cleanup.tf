@@ -250,3 +250,178 @@ resource "null_resource" "deluge_ghost_cleanup_manual" {
     command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} '/usr/local/bin/cleanup-deluge-ghost.sh'"
   }
 }
+
+# ============================================================
+# DOCKER PRUNE WEEKLY — CT 101 (images, containers, networks)
+# ============================================================
+
+resource "null_resource" "deploy_docker_prune_script" {
+  triggers = {
+    script_version = "v1-weekly-until168h"
+  }
+
+  provisioner "local-exec" {
+    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-docker-prune.sh root@${local.host_ip}:/usr/local/bin/cleanup-docker-prune.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct push 101 /usr/local/bin/cleanup-docker-prune.sh /usr/local/bin/cleanup-docker-prune.sh && pct exec 101 -- chmod +x /usr/local/bin/cleanup-docker-prune.sh'"
+  }
+}
+
+resource "null_resource" "docker_prune_weekly_cron" {
+  triggers = {
+    container_id = 101
+    cron_spec    = "docker prune weekly Sunday 03:00"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- sh -c \"echo \\\"0 3 * * 0 root /usr/local/bin/cleanup-docker-prune.sh\\\" > /etc/cron.d/docker-prune-weekly && chmod 644 /etc/cron.d/docker-prune-weekly\"'"
+  }
+}
+
+resource "null_resource" "docker_prune_weekly_manual" {
+  triggers = {
+    manual_trigger = "run docker prune now"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- /usr/local/bin/cleanup-docker-prune.sh'"
+  }
+}
+
+# ============================================================
+# DOCKER LOG ROTATION — CT 101 (daemon.json max-size/max-file)
+# ============================================================
+
+resource "null_resource" "deploy_docker_logs_script" {
+  triggers = {
+    script_version = "v1-maxsize10m-maxfile3"
+  }
+
+  provisioner "local-exec" {
+    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-docker-logs.sh root@${local.host_ip}:/usr/local/bin/cleanup-docker-logs.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct push 101 /usr/local/bin/cleanup-docker-logs.sh /usr/local/bin/cleanup-docker-logs.sh && pct exec 101 -- chmod +x /usr/local/bin/cleanup-docker-logs.sh'"
+  }
+}
+
+resource "null_resource" "docker_logs_apply" {
+  triggers = {
+    container_id = 101
+    config_hash  = "daemon-json-max-size-10m-max-file-3"
+  }
+  depends_on = [null_resource.deploy_docker_logs_script]
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- /usr/local/bin/cleanup-docker-logs.sh'"
+  }
+}
+
+resource "null_resource" "docker_logs_manual" {
+  triggers = {
+    manual_trigger = "apply docker log rotation now"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- /usr/local/bin/cleanup-docker-logs.sh'"
+  }
+}
+
+# ============================================================
+# APT CLEANUP WEEKLY — CT 101
+# ============================================================
+
+resource "null_resource" "deploy_apt_cleanup_script" {
+  triggers = {
+    script_version = "v1-weekly-apt-clean"
+  }
+
+  provisioner "local-exec" {
+    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-apt.sh root@${local.host_ip}:/usr/local/bin/cleanup-apt.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct push 101 /usr/local/bin/cleanup-apt.sh /usr/local/bin/cleanup-apt.sh && pct exec 101 -- chmod +x /usr/local/bin/cleanup-apt.sh'"
+  }
+}
+
+resource "null_resource" "apt_cleanup_cron" {
+  triggers = {
+    container_id = 101
+    cron_spec    = "apt cleanup weekly Monday 04:00"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- sh -c \"echo \\\"0 4 * * 1 root /usr/local/bin/cleanup-apt.sh\\\" > /etc/cron.d/apt-cleanup-weekly && chmod 644 /etc/cron.d/apt-cleanup-weekly\"'"
+  }
+}
+
+resource "null_resource" "apt_cleanup_manual" {
+  triggers = {
+    manual_trigger = "run apt cleanup now"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- /usr/local/bin/cleanup-apt.sh'"
+  }
+}
+
+# ============================================================
+# JOURNAL VACUUM MONTHLY — CT 101
+# ============================================================
+
+resource "null_resource" "deploy_journal_vacuum_script" {
+  triggers = {
+    script_version = "v1-monthly-vacuum7d"
+  }
+
+  provisioner "local-exec" {
+    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-journal.sh root@${local.host_ip}:/usr/local/bin/cleanup-journal.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct push 101 /usr/local/bin/cleanup-journal.sh /usr/local/bin/cleanup-journal.sh && pct exec 101 -- chmod +x /usr/local/bin/cleanup-journal.sh'"
+  }
+}
+
+resource "null_resource" "journal_vacuum_cron" {
+  triggers = {
+    container_id = 101
+    cron_spec    = "journal vacuum monthly 1st 05:00"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- sh -c \"echo \\\"0 5 1 * * root /usr/local/bin/cleanup-journal.sh\\\" > /etc/cron.d/journal-vacuum-monthly && chmod 644 /etc/cron.d/journal-vacuum-monthly\"'"
+  }
+}
+
+resource "null_resource" "journal_vacuum_manual" {
+  triggers = {
+    manual_trigger = "run journal vacuum now"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- /usr/local/bin/cleanup-journal.sh'"
+  }
+}
+
+# ============================================================
+# OLD BACKUP RETENTION WEEKLY — Host (keep last 3 per VM/CT)
+# ============================================================
+
+resource "null_resource" "deploy_backup_retention_script" {
+  triggers = {
+    script_version = "v1-weekly-keep3"
+  }
+
+  provisioner "local-exec" {
+    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-backups-old.sh root@${local.host_ip}:/usr/local/bin/cleanup-backups-old.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod +x /usr/local/bin/cleanup-backups-old.sh'"
+  }
+}
+
+resource "null_resource" "backup_retention_cron" {
+  triggers = {
+    cron_spec = "backup retention weekly Saturday 06:00"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'sh -c \"echo \\\"0 6 * * 6 root /usr/local/bin/cleanup-backups-old.sh\\\" > /etc/cron.d/backup-retention-weekly && chmod 644 /etc/cron.d/backup-retention-weekly\"'"
+  }
+}
+
+resource "null_resource" "backup_retention_manual" {
+  triggers = {
+    manual_trigger = "run backup retention now"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} '/usr/local/bin/cleanup-backups-old.sh'"
+  }
+}
