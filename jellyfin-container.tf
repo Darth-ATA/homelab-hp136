@@ -60,22 +60,6 @@ resource "proxmox_virtual_environment_container" "jellyfin" {
     type      = "tty"
   }
 
-  device_passthrough {
-    path       = "/dev/dri/renderD128"
-    uid        = 0
-    gid        = 993
-    mode       = "0666"
-    deny_write = false
-  }
-
-  device_passthrough {
-    path       = "/dev/dri/card0"
-    uid        = 0
-    gid        = 44
-    mode       = "0666"
-    deny_write = false
-  }
-
   lifecycle {
     ignore_changes = [
       operating_system,
@@ -83,6 +67,7 @@ resource "proxmox_virtual_environment_container" "jellyfin" {
       vm_id,
       features,
       mount_point,
+      device_passthrough,
     ]
   }
 }
@@ -103,5 +88,50 @@ resource "null_resource" "jellyfin_mount_point" {
 
   provisioner "local-exec" {
     command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct set 105 -mp0 /rpool/data/media,mp=/media 2>/dev/null; pct exec 105 -- mkdir -p /media'"
+  }
+}
+
+# device_passthrough configured via SSH (Terraform provider lacks root@pam permission)
+resource "null_resource" "jellyfin_device_passthrough" {
+  depends_on = [
+    proxmox_virtual_environment_container.jellyfin,
+    null_resource.jellyfin_mount_point,
+  ]
+
+  triggers = {
+    render_d128 = "/dev/dri/renderD128,uid=0,gid=993,mode=0666,deny_write=0"
+    card0       = "/dev/dri/card0,uid=0,gid=44,mode=0666,deny_write=0"
+  }
+
+  provisioner "local-exec" {
+    command = <<EOT
+ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'bash -s' << 'REMOTE'
+set -e
+pct set 105 -dev0 /dev/dri/renderD128,uid=0,gid=993,mode=0666
+pct set 105 -dev1 /dev/dri/card0,uid=0,gid=44,mode=0666
+REMOTE
+EOT
+  }
+}
+
+# device_passthrough for Docker LXC 101 via SSH (Terraform provider lacks root@pam permission)
+resource "null_resource" "docker_device_passthrough" {
+  depends_on = [
+    proxmox_virtual_environment_container.docker,
+  ]
+
+  triggers = {
+    render_d128 = "/dev/dri/renderD128,uid=0,gid=0,mode=0666"
+    card0       = "/dev/dri/card0,uid=0,gid=0,mode=0666"
+  }
+
+  provisioner "local-exec" {
+    command = <<EOT
+ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'bash -s' << 'REMOTE'
+set -e
+pct set 101 -dev0 /dev/dri/renderD128,uid=0,gid=0,mode=0666
+pct set 101 -dev1 /dev/dri/card0,uid=0,gid=0,mode=0666
+REMOTE
+EOT
   }
 }
