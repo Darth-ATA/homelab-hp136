@@ -1,0 +1,11 @@
+[Unit]
+Description=Disable ACPI wakeup devices to prevent unwanted wakeups
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/disable-wakeup-devices.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
