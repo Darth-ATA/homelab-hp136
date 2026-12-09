@@ -12,6 +12,8 @@ locals {
   wake_timer_hash        = filebase64sha256("${path.module}/scripts/power/homelab-wake.timer")
   wake_alarm_script_hash = filebase64sha256("${path.module}/scripts/power/homelab-set-wake-alarm.sh")
   wol_link_hash          = filebase64sha256("${path.module}/scripts/power/99-wol.link")
+  disable_wake_script_hash   = filebase64sha256("${path.module}/scripts/power/disable-wakeup-devices.sh")
+  disable_wake_service_hash  = filebase64sha256("${path.module}/scripts/power/disable-wakeup-devices.service")
 }
 
 # ─── Script Deployment ──────────────────────────────────────────────────────────
@@ -77,6 +79,55 @@ resource "null_resource" "deploy_wol_link" {
     command = <<EOT
 scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no ${path.module}/scripts/power/99-wol.link root@${var.proxmox_host_ip}:/etc/systemd/network/99-wol.link && \
 ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${var.proxmox_host_ip} 'systemctl restart systemd-udevd'
+EOT
+  }
+}
+
+# ─── Script Deployment: Disable ACPI wakeup devices ─────────────────────────────
+
+resource "null_resource" "deploy_disable_wakeup_devices_script" {
+  triggers = {
+    script_hash = local.disable_wake_script_hash
+  }
+
+  provisioner "local-exec" {
+    command = <<EOT
+scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no ${path.module}/scripts/power/disable-wakeup-devices.sh root@${var.proxmox_host_ip}:/usr/local/bin/disable-wakeup-devices.sh && \
+ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${var.proxmox_host_ip} 'chmod 755 /usr/local/bin/disable-wakeup-devices.sh'
+EOT
+  }
+}
+
+resource "null_resource" "deploy_disable_wakeup_devices_service" {
+  triggers = {
+    service_hash = local.disable_wake_service_hash
+  }
+
+  provisioner "local-exec" {
+    command = <<EOT
+scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no ${path.module}/scripts/power/disable-wakeup-devices.service root@${var.proxmox_host_ip}:/etc/systemd/system/disable-wakeup-devices.service && \
+ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${var.proxmox_host_ip} 'systemctl daemon-reload'
+EOT
+  }
+}
+
+resource "null_resource" "enable_disable_wakeup_devices" {
+  triggers = {
+    service_enable = "enable disable-wakeup-devices service on boot"
+  }
+
+  depends_on = [
+    null_resource.deploy_disable_wakeup_devices_script,
+    null_resource.deploy_disable_wakeup_devices_service,
+  ]
+
+  provisioner "local-exec" {
+    command = <<EOT
+ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${var.proxmox_host_ip} 'bash -s' << 'REMOTE'
+set -e
+systemctl enable --now disable-wakeup-devices.service
+systemctl status disable-wakeup-devices.service --no-pager
+REMOTE
 EOT
   }
 }
