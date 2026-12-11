@@ -321,18 +321,20 @@
       - action: notify.mobile_app_alejandros_iphone
         data:
           title: "🫧 Lavadora"
-          message: "Se iniciará mañana a las {% set h = states('sensor.lavadora_hora_mas_barata_mañana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
-          tag: lavadora_inicio_mañana
+          message: "Se iniciará mañana a las {% set h = states('sensor.lavadora_hora_mas_barata_manana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
+          data:
+            tag: lavadora_inicio_mañana
       - action: notify.mobile_app_miriam_iphone
         data:
           title: "🫧 Lavadora"
-          message: "Se iniciará mañana a las {% set h = states('sensor.lavadora_hora_mas_barata_mañana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
-          tag: lavadora_inicio_mañana
+          message: "Se iniciará mañana a las {% set h = states('sensor.lavadora_hora_mas_barata_manana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
+          data:
+            tag: lavadora_inicio_mañana
       - action: persistent_notification.create
         data:
           notification_id: lavadora_inicio_mañana_hora_barata
           title: "🫧 Lavadora"
-          message: "Se iniciará mañana a las {% set h = states('sensor.lavadora_hora_mas_barata_mañana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
+          message: "Se iniciará mañana a las {% set h = states('sensor.lavadora_hora_mas_barata_manana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
     - conditions:
       - condition: template
         value_template: "{{ now().hour >= 8 and now().hour < 22 }}"
@@ -354,12 +356,14 @@
             data:
               title: "🫧 Lavadora"
               message: "Arrancó en hora barata. Ciclo en curso 💪"
-              tag: lavadora_inicio_hora_barata
+              data:
+                tag: lavadora_inicio_hora_barata
           - action: notify.mobile_app_miriam_iphone
             data:
               title: "🫧 Lavadora"
               message: "Arrancó en hora barata. Ciclo en curso 💪"
-              tag: lavadora_inicio_hora_barata
+              data:
+                tag: lavadora_inicio_hora_barata
           - action: persistent_notification.create
             data:
               notification_id: lavadora_inicio_hora_barata
@@ -388,12 +392,14 @@
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "Arrancó y la hora más barata está a {{ (states('sensor.lavadora_hora_mas_barata') | int(-1) - now().hour) }}h. Dejo correr."
-                  tag: lavadora_inicio_hora_cercana
+                  data:
+                    tag: lavadora_inicio_hora_cercana
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "Arrancó y la hora más barata está a {{ (states('sensor.lavadora_hora_mas_barata') | int(-1) - now().hour) }}h. Dejo correr."
-                  tag: lavadora_inicio_hora_cercana
+                  data:
+                    tag: lavadora_inicio_hora_cercana
               - action: persistent_notification.create
                 data:
                   notification_id: lavadora_inicio_hora_cercana
@@ -415,12 +421,14 @@
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "Arrancó pero no es hora barata. Enchufe apagado. Esperando próxima hora barata ({{ states('sensor.lavadora_hora_mas_barata') }}:00)."
-                  tag: lavadora_inicio_no_hora_barata
+                  data:
+                    tag: lavadora_inicio_no_hora_barata
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "Arrancó pero no es hora barata. Enchufe apagado. Esperando próxima hora barata ({{ states('sensor.lavadora_hora_mas_barata') }}:00)."
-                  tag: lavadora_inicio_no_hora_barata
+                  data:
+                    tag: lavadora_inicio_no_hora_barata
               - action: persistent_notification.create
                 data:
                   notification_id: lavadora_inicio_no_hora_barata
@@ -443,12 +451,14 @@
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "No hay más horas baratas hoy. Arranco la lavadora."
-                  tag: lavadora_inicio_no_hora_barata
+                  data:
+                    tag: lavadora_inicio_no_hora_barata
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "No hay más horas baratas hoy. Arranco la lavadora."
-                  tag: lavadora_inicio_no_hora_barata
+                  data:
+                    tag: lavadora_inicio_no_hora_barata
               - action: persistent_notification.create
                 data:
                   notification_id: lavadora_inicio_no_hora_barata
@@ -473,17 +483,26 @@
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "Sin datos de precios de la luz. Enchufe apagado, esperando datos."
-                  tag: lavadora_inicio_sin_datos
+                  data:
+                    tag: lavadora_inicio_sin_datos
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "\U0001F9FA Lavadora"
                   message: "Sin datos de precios de la luz. Enchufe apagado, esperando datos."
-                  tag: lavadora_inicio_sin_datos
+                  data:
+                    tag: lavadora_inicio_sin_datos
               - action: persistent_notification.create
                 data:
                   notification_id: lavadora_inicio_sin_datos
                   title: "\U0001F9FA Lavadora"
                   message: "Sin datos de precios de la luz. Enchufe apagado, esperando datos."
+  # El estado sale de la única fuente de verdad: si la automatización dejó el enchufe
+  # apagado, el ciclo está en pausa esperando la hora barata; si no, está lavando.
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavadora_estado
+    data:
+      option: "{{ 'esperando_hora_barata' if is_state('input_boolean.lavadora_apagada_por_automatizacion', 'on') else 'lavando' }}"
   mode: single
 
 # -----------------------------------------------------------------------------
@@ -503,7 +522,9 @@
   conditions:
   - condition: state
     entity_id: input_select.lavadora_estado
-    state: 'lavando'
+    state:
+      - 'lavando'
+      - 'esperando_hora_barata'
   - condition: state
     entity_id:
       - input_boolean.lavadora_apagada_por_automatizacion
@@ -520,6 +541,11 @@
     target:
       entity_id:
         - input_boolean.lavadora_apagada_por_automatizacion
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavadora_estado
+    data:
+      option: lavando
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "\u26A1 Lavadora - Hora barata"
@@ -554,13 +580,15 @@
       {{ now().minute == 0
          and now().hour >= 8 and now().hour < 22
          and (
-           now().hour == states('sensor.lavadora_hora_mas_barata_mañana') | int(-1)
-           or (states('sensor.lavadora_hora_mas_barata_mañana') | int(-1) == -1 and now().hour == 8)
+           now().hour == states('sensor.lavadora_hora_mas_barata_manana') | int(-1)
+           or (states('sensor.lavadora_hora_mas_barata_manana') | int(-1) == -1 and now().hour == 8)
          ) }}
   conditions:
   - condition: state
     entity_id: input_select.lavadora_estado
-    state: 'lavando'
+    state:
+      - 'lavando'
+      - 'esperando_hora_barata'
   - condition: state
     entity_id:
       - input_boolean.lavadora_programada_para_manana
@@ -581,6 +609,11 @@
     target:
       entity_id:
         - input_boolean.lavadora_programada_para_manana
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavadora_estado
+    data:
+      option: lavando
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "\u26A1 Lavadora - Hora barata mañana"
@@ -734,6 +767,39 @@
       message: "La lavadora termin\u00F3 hace rato. No te olvides de tender la ropa."
   mode: single
 
+# -----------------------------------------------------------------------------
+# Reanudar tras un arranque manual (enchufe encendido fuera de la automatización)
+# -----------------------------------------------------------------------------
+- id: 'lavadora_reanudar_manual_001'
+  alias: "Lavadora - Reanudar tras arranque manual"
+  description: >
+    Si la lavadora estaba en pausa esperando la hora barata y vuelve a consumir
+    (>5W sostenido 30s) sin que la automatización haya encendido el enchufe,
+    el ciclo está corriendo de nuevo: pasa el estado a `lavando` y limpia los
+    flags de pausa para que el fin de ciclo se detecte con normalidad.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.lavadero_sonoff_s60zbtpf_lavadora_potencia
+    above: 5
+    for:
+      seconds: 30
+  conditions:
+  - condition: state
+    entity_id: input_select.lavadora_estado
+    state: 'esperando_hora_barata'
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id:
+        - input_boolean.lavadora_apagada_por_automatizacion
+        - input_boolean.lavadora_programada_para_manana
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavadora_estado
+    data:
+      option: lavando
+  mode: single
+
 # =============================================================================
 # LAVAVAJILLAS: Automatización inteligente por PVPC
 # =============================================================================
@@ -804,18 +870,20 @@
       - action: notify.mobile_app_alejandros_iphone
         data:
           title: "🍽️ Lavavajillas"
-          message: "Se iniciará mañana a las {% set h = states('sensor.lavavajillas_hora_mas_barata_mañana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
-          tag: lavavajillas_inicio_mañana
+          message: "Se iniciará mañana a las {% set h = states('sensor.lavavajillas_hora_mas_barata_manana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
+          data:
+            tag: lavavajillas_inicio_mañana
       - action: notify.mobile_app_miriam_iphone
         data:
           title: "🍽️ Lavavajillas"
-          message: "Se iniciará mañana a las {% set h = states('sensor.lavavajillas_hora_mas_barata_mañana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
-          tag: lavavajillas_inicio_mañana
+          message: "Se iniciará mañana a las {% set h = states('sensor.lavavajillas_hora_mas_barata_manana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
+          data:
+            tag: lavavajillas_inicio_mañana
       - action: persistent_notification.create
         data:
           notification_id: lavavajillas_inicio_mañana_hora_barata
           title: "🍽️ Lavavajillas"
-          message: "Se iniciará mañana a las {% set h = states('sensor.lavavajillas_hora_mas_barata_mañana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
+          message: "Se iniciará mañana a las {% set h = states('sensor.lavavajillas_hora_mas_barata_manana') | int(-1) %}{{ 8 if h == -1 else h }}:00{% if h == -1 %} (fallback, sin datos de mañana){% endif %}."
     - conditions:
       - condition: template
         value_template: "{{ now().hour >= 8 and now().hour < 22 }}"
@@ -837,12 +905,14 @@
             data:
               title: "🍽️ Lavavajillas"
               message: "Arrancó en hora barata. Ciclo en curso 💪"
-              tag: lavavajillas_inicio_hora_barata
+              data:
+                tag: lavavajillas_inicio_hora_barata
           - action: notify.mobile_app_miriam_iphone
             data:
               title: "🍽️ Lavavajillas"
               message: "Arrancó en hora barata. Ciclo en curso 💪"
-              tag: lavavajillas_inicio_hora_barata
+              data:
+                tag: lavavajillas_inicio_hora_barata
           - action: persistent_notification.create
             data:
               notification_id: lavavajillas_inicio_hora_barata
@@ -871,12 +941,14 @@
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "Arrancó y la hora más barata está a {{ (states('sensor.lavavajillas_hora_mas_barata') | int(-1) - now().hour) }}h. Dejo correr."
-                  tag: lavavajillas_inicio_hora_cercana
+                  data:
+                    tag: lavavajillas_inicio_hora_cercana
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "Arrancó y la hora más barata está a {{ (states('sensor.lavavajillas_hora_mas_barata') | int(-1) - now().hour) }}h. Dejo correr."
-                  tag: lavavajillas_inicio_hora_cercana
+                  data:
+                    tag: lavavajillas_inicio_hora_cercana
               - action: persistent_notification.create
                 data:
                   notification_id: lavavajillas_inicio_hora_cercana
@@ -898,12 +970,14 @@
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "Arrancó pero no es hora barata. Enchufe apagado. Esperando próxima hora barata ({{ states('sensor.lavavajillas_hora_mas_barata') }}:00)."
-                  tag: lavavajillas_inicio_no_hora_barata
+                  data:
+                    tag: lavavajillas_inicio_no_hora_barata
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "Arrancó pero no es hora barata. Enchufe apagado. Esperando próxima hora barata ({{ states('sensor.lavavajillas_hora_mas_barata') }}:00)."
-                  tag: lavavajillas_inicio_no_hora_barata
+                  data:
+                    tag: lavavajillas_inicio_no_hora_barata
               - action: persistent_notification.create
                 data:
                   notification_id: lavavajillas_inicio_no_hora_barata
@@ -926,12 +1000,14 @@
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "No hay más horas baratas hoy. Arranco el lavavajillas."
-                  tag: lavavajillas_inicio_no_hora_barata
+                  data:
+                    tag: lavavajillas_inicio_no_hora_barata
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "No hay más horas baratas hoy. Arranco el lavavajillas."
-                  tag: lavavajillas_inicio_no_hora_barata
+                  data:
+                    tag: lavavajillas_inicio_no_hora_barata
               - action: persistent_notification.create
                 data:
                   notification_id: lavavajillas_inicio_no_hora_barata
@@ -956,17 +1032,26 @@
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "Sin datos de precios de la luz. Enchufe apagado, esperando datos."
-                  tag: lavavajillas_inicio_sin_datos
+                  data:
+                    tag: lavavajillas_inicio_sin_datos
               - action: notify.mobile_app_miriam_iphone
                 data:
                   title: "🍽️ Lavavajillas"
                   message: "Sin datos de precios de la luz. Enchufe apagado, esperando datos."
-                  tag: lavavajillas_inicio_sin_datos
+                  data:
+                    tag: lavavajillas_inicio_sin_datos
               - action: persistent_notification.create
                 data:
                   notification_id: lavavajillas_inicio_sin_datos
                   title: "🍽️ Lavavajillas"
                   message: "Sin datos de precios de la luz. Enchufe apagado, esperando datos."
+  # El estado sale de la única fuente de verdad: si la automatización dejó el enchufe
+  # apagado, el ciclo está en pausa esperando la hora barata; si no, está lavando.
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavavajillas_estado
+    data:
+      option: "{{ 'esperando_hora_barata' if is_state('input_boolean.lavavajillas_apagada_por_automatizacion', 'on') else 'lavando' }}"
   mode: single
 
 # -----------------------------------------------------------------------------
@@ -986,7 +1071,9 @@
   conditions:
   - condition: state
     entity_id: input_select.lavavajillas_estado
-    state: 'lavando'
+    state:
+      - 'lavando'
+      - 'esperando_hora_barata'
   - condition: state
     entity_id:
       - input_boolean.lavavajillas_apagada_por_automatizacion
@@ -1003,6 +1090,11 @@
     target:
       entity_id:
         - input_boolean.lavavajillas_apagada_por_automatizacion
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavavajillas_estado
+    data:
+      option: lavando
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "\u26A1 Lavavajillas - Hora barata"
@@ -1037,13 +1129,15 @@
       {{ now().minute == 0
          and now().hour >= 8 and now().hour < 22
          and (
-           now().hour == states('sensor.lavavajillas_hora_mas_barata_mañana') | int(-1)
-           or (states('sensor.lavavajillas_hora_mas_barata_mañana') | int(-1) == -1 and now().hour == 8)
+           now().hour == states('sensor.lavavajillas_hora_mas_barata_manana') | int(-1)
+           or (states('sensor.lavavajillas_hora_mas_barata_manana') | int(-1) == -1 and now().hour == 8)
          ) }}
   conditions:
   - condition: state
     entity_id: input_select.lavavajillas_estado
-    state: 'lavando'
+    state:
+      - 'lavando'
+      - 'esperando_hora_barata'
   - condition: state
     entity_id:
       - input_boolean.lavavajillas_programada_para_manana
@@ -1064,6 +1158,11 @@
     target:
       entity_id:
         - input_boolean.lavavajillas_programada_para_manana
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavavajillas_estado
+    data:
+      option: lavando
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "\u26A1 Lavavajillas - Hora barata mañana"
@@ -1089,15 +1188,20 @@
 - id: 'lavavajillas_fin_ciclo_001'
   alias: "Lavavajillas - Fin de ciclo"
   description: >
-    Cuando el consumo baja a < 10W por 5 minutos y el lavavajillas estaba corriendo
-    (no apagado por la automatización), notifica al móvil para abrirlo.
+    Cuando el consumo baja a < 10W por 20 minutos, el lavavajillas estaba corriendo
+    (no apagado por la automatización) y ya pasaron al menos 90 minutos desde que
+    arrancó, notifica al móvil para abrirlo.
+    Ventana de 20 min: el ciclo dura ~2h y tiene pausas reales de 10 min mid-ciclo
+    (medido en el histórico), así que 5 min declaraba "terminado" en falso y el
+    recordatorio de abrir hostigaba mientras la máquina seguía lavando.
+    Mínimo de 90 min: un ciclo no puede terminar antes.
     Deja el enchufe encendido para el próximo uso.
   triggers:
   - trigger: numeric_state
     entity_id: sensor.sonoff_s60zbtpf_potencia
     below: 10
     for:
-      minutes: 5
+      minutes: 20
   conditions:
   - condition: state
     entity_id: input_select.lavavajillas_estado
@@ -1106,6 +1210,11 @@
     entity_id:
       - input_boolean.lavavajillas_apagada_por_automatizacion
     state: 'off'
+  # El ciclo ronda las 2h: no puede haber terminado antes de 90 min desde el arranque.
+  # last_changed se resetea cuando la automatización lo pone en `lavando` al reanudar.
+  - condition: template
+    value_template: >
+      {{ (now() - states.input_select.lavavajillas_estado.last_changed).total_seconds() >= 5400 }}
   actions:
   - action: notify.mobile_app_alejandros_iphone
     data:
@@ -1216,6 +1325,39 @@
       notification_id: lavavajillas_recordatorio
       title: "\u23F0 Lavavajillas - Recordatorio"
       message: "El lavavajillas termin\u00F3 hace rato. No te olvides de abrirlo."
+  mode: single
+
+# -----------------------------------------------------------------------------
+# Reanudar tras un arranque manual (enchufe encendido fuera de la automatización)
+# -----------------------------------------------------------------------------
+- id: 'lavavajillas_reanudar_manual_001'
+  alias: "Lavavajillas - Reanudar tras arranque manual"
+  description: >
+    Si el lavavajillas estaba en pausa esperando la hora barata y vuelve a consumir
+    (>5W sostenido 30s) sin que la automatización haya encendido el enchufe,
+    el ciclo está corriendo de nuevo: pasa el estado a `lavando` y limpia los
+    flags de pausa para que el fin de ciclo se detecte con normalidad.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.sonoff_s60zbtpf_potencia
+    above: 5
+    for:
+      seconds: 30
+  conditions:
+  - condition: state
+    entity_id: input_select.lavavajillas_estado
+    state: 'esperando_hora_barata'
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id:
+        - input_boolean.lavavajillas_apagada_por_automatizacion
+        - input_boolean.lavavajillas_programada_para_manana
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.lavavajillas_estado
+    data:
+      option: lavando
   mode: single
 
 # =============================================================================

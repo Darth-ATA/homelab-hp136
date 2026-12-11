@@ -38,15 +38,76 @@ This skill is mandatory when touching `ha-config/`. Its hard rules:
 ## Washing machine state design
 
 - Before: 5 scattered `input_boolean` helpers with confusing semantics (`lavadora_tendida=ON` meant "pending to hang").
-- After: a single `input_select.lavadora_estado` with 4 explicit states (`inactivo`, `lavando`, `terminado_pendiente_tendido`, `tendido`) plus 2 internal PVPC control booleans.
+- After: a single `input_select.lavadora_estado` with 5 explicit states (`inactivo`, `esperando_hora_barata`, `lavando`, `terminado_pendiente_tendido`, `tendido`) plus 2 internal PVPC control booleans.
 - The "Ya tendí" button only works when the state is `terminado_pendiente_tendido`.
 - The reset turns flags off before returning to `inactivo` to prevent the 5-minute reminder from firing again.
+- `esperando_hora_barata` exists because `lavando` was lying: when the automation cut the plug to defer the cycle, nothing was running yet. The final action of "Inicio de ciclo" derives the state from a single source of truth instead of guessing per branch:
+  `{{ 'esperando_hora_barata' if is_state('input_boolean.lavadora_apagada_por_automatizacion', 'on') else 'lavando' }}`.
+  Two ways back to `lavando`: the "Encender" automations set it explicitly when they re-energize the plug, and "Reanudar tras arranque manual" covers a manual re-plug.
 
 ## Dishwasher state design
 
 - Follows the same pattern as the washing machine.
-- Single `input_select.lavavajillas_estado` with 4 explicit states (`inactivo`, `lavando`, `terminado_pendiente_abrir`, `abierto`) plus 2 internal PVPC control booleans (`lavavajillas_apagada_por_automatizacion`, `lavavajillas_programada_para_manana`).
-- Template sensors: `sensor.lavavajillas_hora_mas_barata`, `binary_sensor.lavavajillas_en_hora_barata`, `sensor.lavavajillas_hora_mas_barata_mañana`.
+- Single `input_select.lavavajillas_estado` with 5 explicit states (`inactivo`, `esperando_hora_barata`, `lavando`, `terminado_pendiente_abrir`, `abierto`) plus 2 internal PVPC control booleans (`lavavajillas_apagada_por_automatizacion`, `lavavajillas_programada_para_manana`).
+- Template sensors: `sensor.lavavajillas_hora_mas_barata`, `binary_sensor.lavavajillas_en_hora_barata`, `sensor.lavavajillas_hora_mas_barata_manana`.
 - The "Ya lo abrí" button only works when the state is `terminado_pendiente_abrir`.
 - The reset turns flags off before returning to `inactivo` to prevent the 5-minute reminder from firing again.
 - At end of cycle, the plug (`switch.sonoff_s60zbtpf`) is left **on** so it is accessible for the next load.
+
+## Gotchas found in the field
+
+### `notify.mobile_app_*` rejects a top-level `tag`
+
+The mobile app notify service only accepts `message`, `title`, `target` and `data` (check
+`GET /api/services`). Putting `tag` next to `message` fails at runtime with
+`Invalid data for call_service: not a valid option at 'tag'` — the YAML is valid and HA loads the
+automation without complaint, so it only shows up when the branch actually runs (the night branch
+failed at 00:45 and aborted the rest of the script):
+
+```yaml
+# Wrong - validates on load, fails on execution
+- action: notify.mobile_app_alejandros_iphone
+  data:
+    message: "..."
+    tag: lavadora_inicio
+
+# Right
+- action: notify.mobile_app_alejandros_iphone
+  data:
+    message: "..."
+    data:
+      tag: lavadora_inicio
+```
+
+### `input_select` with `initial:` never restores state
+
+`InputSelect.async_added_to_hass` returns early when `current_option is not None`, and `initial:`
+sets it during construction. The state machine therefore resets to the first option on every HA
+restart. Removing `initial:` makes it restore the last state via `RestoreEntity`; the first option
+is still the default on a clean install. Restarting mid-cycle used to lose `lavando`.
+
+### `automation.trigger` skips conditions by default
+
+In current HA, `skip_condition` on `automation.trigger` defaults to **true**. A manual trigger
+(testing, or another automation starting one) runs the actions even when the conditions would
+block a real trigger:
+
+```bash
+curl -X POST .../api/services/automation/trigger \
+  -d '{"entity_id":"automation.lavadora_reanudar_tras_arranque_manual","skip_condition":false}'
+```
+
+Use `skip_condition: false` when verifying condition logic, or the test proves nothing.
+
+### `mañana` in templates vs `manana` in entity IDs
+
+The friendly name has `ñ`, but the entity ID is slugified: `sensor.lavadora_hora_mas_barata_manana`.
+A template referencing `..._mañana` resolves to `unknown`, `| int(-1)` turns it into `-1`, and the
+"fallback to 08:00 when there is no data" branch fires every morning — the washing machine was
+being started at 08:00 instead of the cheap hour at 14:00 for exactly this reason. Only an
+explicit check of the rendered template exposed it:
+
+```text
+states('sensor.lavadora_hora_mas_barata_mañana') -> unknown -> int(-1) -> -1
+states('sensor.lavadora_hora_mas_barata_manana') -> 14
+```
