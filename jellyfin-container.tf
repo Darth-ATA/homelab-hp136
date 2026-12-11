@@ -114,6 +114,27 @@ EOT
   }
 }
 
+# Hardware transcoding (Intel QSV + tone mapping) in Jellyfin's encoding.xml.
+# Without it Jellyfin transcodes 4K HDR/Dolby Vision on CPU (~0.28x) and playback
+# stutters on clients that cannot direct play (e.g. Android TV).
+# The script is idempotent and restarts Jellyfin only if encoding.xml changes.
+# Re-runs whenever the script changes. See docs/troubleshooting.md section 5.
+resource "null_resource" "jellyfin_hw_transcoding" {
+  depends_on = [
+    proxmox_virtual_environment_container.jellyfin,
+    null_resource.jellyfin_device_passthrough,
+  ]
+
+  triggers = {
+    container_id = 105
+    script_sha   = filesha256("${path.module}/scripts/jellyfin/set-encoding-options.sh")
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 105 -- bash -s' < ${path.module}/scripts/jellyfin/set-encoding-options.sh"
+  }
+}
+
 # device_passthrough for Docker LXC 101 via SSH (Terraform provider lacks root@pam permission)
 resource "null_resource" "docker_device_passthrough" {
   depends_on = [

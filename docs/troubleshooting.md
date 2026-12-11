@@ -131,24 +131,62 @@ pct start 105
 
 ---
 
-## 5. Jellyfin consume CPU en exceso (transcodificación por software)
+## 5. Jellyfin consume CPU en exceso / reproducción entrecortada en la TV (transcodificación por software)
 
-**Symptom:** Jellyfin (LXC 105) usa altos porcentajes de CPU incluso sin reproducción activa. El ventilador del minipc sube de revoluciones.
+**Symptom:**
+- Jellyfin (LXC 105) usa altos porcentajes de CPU; el ventilador del minipc sube de revoluciones; load del host >10.
+- Películas 4K HDR/Dolby Vision (HEVC 10-bit) se entrecortan en clientes que necesitan transcodificar (p. ej. *Jellyfin for Android TV*), mientras que en el Mac van bien (allí se hace DirectStream: `-codec:v copy`).
+- En `/var/log/jellyfin/FFmpeg.Transcode-*.log` aparece `libx264` y `speed=` < 1.0x (observado: `fps=6.8 speed=0.28x`).
 
 **Cause:** `/etc/jellyfin/encoding.xml` dentro del contenedor tiene:
 ```xml
 <HardwareAccelerationType>none</HardwareAccelerationType>
 ```
-Aunque el dispositivo VA-API `/dev/dri/renderD128` esté pasado al contenedor, la aceleración de hardware está desactivada. Todo se procesa por CPU (`ffmpeg` por software). Además `EncodingThreadCount=-1` usa todos los hilos y `EnableThrottling=false` no los limita.
+Aunque `/dev/dri/renderD128` esté pasado al contenedor (`dev0: /dev/dri/renderD128,gid=993` en `/etc/pve/lxc/105.conf`) y el usuario `jellyfin` esté en los grupos `render`/`video`, la aceleración por hardware está desactivada y todo se transcodifica por CPU (2 cores).
 
-**Fix:**
+> ⚠️ **Este ajuste ya se revirtió una vez** (estaba en `Vaapi` y apareció de nuevo en `none`, probablemente tras una restauración/reinstalación de Jellyfin). Por eso ahora lo aplica Terraform.
+
+**Fix (Terraform):** `null_resource.jellyfin_hw_transcoding` (`jellyfin-container.tf`) ejecuta `scripts/jellyfin/set-encoding-options.sh` dentro del LXC 105. El script es idempotente: solo toca las claves de abajo, guarda `encoding.xml.bak` y reinicia Jellyfin únicamente si el archivo cambia. Se re-ejecuta cuando cambia el script.
+
 ```bash
-# Dentro del contenedor 105
-sed -i 's#<HardwareAccelerationType>none</HardwareAccelerationType>#<HardwareAccelerationType>Vaapi</HardwareAccelerationType>#' /etc/jellyfin/encoding.xml
-systemctl restart jellyfin
+# Re-aplicar a mano (p. ej. tras restaurar el LXC 105 desde backup o reinstalar Jellyfin)
+terraform apply -replace=null_resource.jellyfin_hw_transcoding
 ```
+Requiere que Jellyfin ya esté instalado y haya arrancado una vez (si `encoding.xml` no existe, el script falla con un error explícito).
 
-**Verificar:** `pct exec 105 -- curl -s -o /dev/null -w "%{http_code}" http://localhost:8096` debe devolver `302`.
+**Equivalente en la UI (Dashboard → Reproducción → Transcodificación):** si se cambia algo aquí, actualizar también el script o Terraform lo pisará en el próximo `-replace`.
+
+| Ajuste | Valor |
+|---|---|
+| Aceleración por hardware | `Intel QuickSync (QSV)` |
+| Dispositivo QSV | `/dev/dri/renderD128` |
+| Decodificación por hardware | todos los códecs (H264, HEVC, MPEG2, VC1, VP8, VP9, AV1, HEVC 10bit, VP9 10bit, HEVC RExt 8/10/12bit) |
+| Preferir decodificadores DXVA/VA-API nativos | ❌ |
+| Activar codificación por hardware | ✅ |
+| Codificadores Intel low-power H.264 / HEVC | ❌ (requieren firmware HuC configurado en el host) |
+| Permitir codificación HEVC / AV1 | ❌ (H.264 = máxima compatibilidad con la TV) |
+| Mapeo de tonos VPP | ✅ (HDR10) |
+| Mapeo de tono (OpenCL) | ✅ `bt2390` (necesario para Dolby Vision) |
+| Limitar transcodificaciones (throttling) | ✅ |
+| Borrar segmentos | ✅ (el disco del LXC 105 es de solo 16 GB) |
+
+Resultado en `encoding.xml`: `HardwareAccelerationType=qsv`, `EnableHardwareEncoding=true`, `EnableTonemapping=true`, `EnableVppTonemapping=true`, `EnableThrottling=true`, `EnableSegmentDeletion=true`.
+
+**Verificar:**
+```bash
+# 1. Ajuste persistido
+pct exec 105 -- grep -E "HardwareAccelerationType|EnableTonemapping" /etc/jellyfin/encoding.xml
+
+# 2. Prueba de QSV + tone mapping OpenCL sobre un 4K HDR (10 s, salida a /dev/null)
+pct exec 105 -- /usr/lib/jellyfin-ffmpeg/ffmpeg -hide_banner -nostats -loglevel error -progress pipe:1 \
+  -init_hw_device vaapi=va:/dev/dri/renderD128 -init_hw_device qsv=qs@va -filter_hw_device qs \
+  -hwaccel qsv -hwaccel_output_format qsv -ss 600 -t 10 -i "/media/movies/<película 4K HDR>.mkv" -an -sn \
+  -vf "scale_qsv=w=1920:h=-1,hwmap=derive_device=opencl,tonemap_opencl=format=nv12:tonemap=bt2390,hwmap=derive_device=qsv:reverse=1" \
+  -c:v h264_qsv -preset veryfast -f null - | grep -E "^(fps|speed)="
+```
+Esperado: `speed` > 1.0x (observado en el N100: `fps≈60 speed≈2.5x` frente a `0.28x` por CPU). En reproducción real, el log `FFmpeg.Transcode-*.log` debe mostrar `h264_qsv` en lugar de `libx264`.
+
+**Nota:** si con QSV activo sigue entrecortándose, revisar el disco: `rpool` es un único SSD SATA de 512 GB al ~83 % de uso, y con Deluge/Sonarr activos se han observado picos de ~95 % iowait en el host (`top`, `zpool iostat -v 2`).
 
 ---
 
