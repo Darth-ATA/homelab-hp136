@@ -99,8 +99,8 @@ The project follows a `null_resource` + `local-exec` pattern via SSH for operati
 7. **Deluge cleanup** — Use `del --remove_data <hash>` (not `-r`) to remove torrent + data files from `deluge-console`. `del` without `--remove_data` only removes the torrent metadata from the client.
 8. **MHA S01 already imported** — All 13 episodes have `hasFile=True` in Sonarr. The 26.2GB BD rip torrent was garbage data (Sonarr ignores it).
 9. **LXC backup lock:mounted** — Bind mounts in LXC containers set `lock: mounted` in config, which PREVENTS vzdump from taking snapshots. Backups fail silently and accumulate forever. If the backup disk fills unexpectedly, check `pct list | grep locked` and see `docs/troubleshooting.md` for the fix.
-10. **Jellyfin LXC 105 NOT managed by Terraform** — The Jellyfin container exists on Proxmox but has NO `.tf` file. A full `terraform apply` will NOT recreate it. If you need to recreate the host, restore from PVE backup first.
-11. **Docker backup job orphaned** — The docker backup job (CT 101) is NOT managed by Terraform due to the `bpg/proxmox exclude-path` bug (see `docs/troubleshooting.md`). It still runs on PVE with its existing schedule.
+10. **Jellyfin LXC 105 is managed by Terraform** — Created by a community script, then imported as `proxmox_virtual_environment_container.jellyfin` in `jellyfin-container.tf` with `ignore_changes` on several attributes. The same file configures the media mount, iGPU passthrough, and hardware transcoding. On rebuild, restore from PVE backup first: Jellyfin must be installed and started once before running `terraform apply -replace=null_resource.jellyfin_hw_transcoding`.
+11. **Docker backup job is managed by Terraform again** — CT 101's job is `proxmox_backup_job.docker` in `backup.tf`; the `bpg/proxmox exclude-path` bug is resolved (see `docs/troubleshooting.md`).
 12. **CFS lock authkey timeout** — If the web UI returns 401 but SSH works, the pmxcfs SQLite WAL may be bloated. Fix in `docs/troubleshooting.md`.
 13. **docs/troubleshooting.md** — Reference this file for all known Proxmox/Provider bugs and workarounds.
 

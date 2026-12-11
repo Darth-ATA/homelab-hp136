@@ -42,9 +42,11 @@ if [ ! -f "$F" ]; then
   exit 1
 fi
 
+# Edit a scratch copy; the final write goes through the original in place
+# (keeps inode, symlink, owner, mode and ACLs).
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
-cp "$F" "$TMP"
+cat "$F" > "$TMP"
 
 for kv in "${SETTINGS[@]}"; do
   key="${kv%%=*}" value="${kv#*=}"
@@ -63,13 +65,35 @@ CODECS="$HW_DECODING_CODECS" perl -0pi -e '
     or s{</EncodingOptions>}{  $block\n</EncodingOptions>};
 ' "$TMP"
 
+# Verify every value really landed (a malformed file could make the substitutions no-op).
+for kv in "${SETTINGS[@]}"; do
+  key="${kv%%=*}" value="${kv#*=}"
+  if ! grep -qF "<$key>$value</$key>" "$TMP"; then
+    echo "ERROR: could not set $key=$value in $F; file left untouched." >&2
+    exit 1
+  fi
+done
+for codec in $HW_DECODING_CODECS; do
+  if ! C="$codec" perl -0ne 'exit(m{<HardwareDecodingCodecs>(?:(?!</HardwareDecodingCodecs>).)*<string>\Q$ENV{C}\E</string>}s ? 0 : 1)' "$TMP"; then
+    echo "ERROR: could not set hardware decoding codec $codec in $F; file left untouched." >&2
+    exit 1
+  fi
+done
+
+restart() { [ "${JF_SKIP_RESTART:-0}" = "1" ] || systemctl "$1" jellyfin; }
+
 if cmp -s "$F" "$TMP"; then
   echo "jellyfin encoding.xml already up to date"
   exit 0
 fi
 
-if [ "${JF_SKIP_RESTART:-0}" != "1" ]; then systemctl stop jellyfin; fi
-cp "$F" "$F.bak"
-cat "$TMP" > "$F"   # keep original owner/permissions
-if [ "${JF_SKIP_RESTART:-0}" != "1" ]; then systemctl start jellyfin; fi
+# Back up before touching the service; on any failure from here on, restore the
+# original content and bring Jellyfin back (also covers a failed start on the new config).
+cat "$F" > "$F.bak"
+trap 'rc=$?; rm -f "$TMP"; if [ $rc -ne 0 ]; then cat "$F.bak" > "$F"; restart start || true; fi' EXIT
+restart stop
+cat "$TMP" > "$F"
+restart start
+trap - EXIT
+rm -f "$TMP"
 echo "jellyfin encoding.xml updated (backup: $F.bak)"
