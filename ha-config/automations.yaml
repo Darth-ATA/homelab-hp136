@@ -1483,16 +1483,21 @@
         - condition: template
           value_template: "{{ target == 'bad' }}"
         sequence:
-        - action: notify.send_message
+        # notify.send_message solo acepta message y title (verificado en GET /api/services);
+        # pasarle `data` con `tag` falla en ejecución con "not a valid option at 'data'".
+        # Los servicios notify.mobile_app_* sí aceptan data.data.tag.
+        - action: notify.mobile_app_alejandros_iphone
           data:
             title: "🌬️ Calidad del aire"
             message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
             data:
               tag: air_quality_bad
-          target:
-            entity_id:
-              - notify.mobile_app_alejandros_iphone
-              - notify.mobile_app_miriam_iphone
+        - action: notify.mobile_app_miriam_iphone
+          data:
+            title: "🌬️ Calidad del aire"
+            message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
+            data:
+              tag: air_quality_bad
         - action: persistent_notification.create
           data:
             title: "🌬️ Calidad del aire"
@@ -1502,16 +1507,18 @@
         - condition: template
           value_template: "{{ target == 'normal' }}"
         sequence:
-        - action: notify.send_message
+        - action: notify.mobile_app_alejandros_iphone
           data:
             title: "🌬️ Calidad del aire"
             message: "La calidad del aire ha mejorado. Ya puedes cerrar las ventanas."
             data:
               tag: air_quality_normal
-          target:
-            entity_id:
-              - notify.mobile_app_alejandros_iphone
-              - notify.mobile_app_miriam_iphone
+        - action: notify.mobile_app_miriam_iphone
+          data:
+            title: "🌬️ Calidad del aire"
+            message: "La calidad del aire ha mejorado. Ya puedes cerrar las ventanas."
+            data:
+              tag: air_quality_normal
         - action: persistent_notification.create
           data:
             title: "🌬️ Calidad del aire"
