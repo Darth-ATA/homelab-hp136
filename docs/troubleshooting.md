@@ -83,21 +83,9 @@ ssh root@192.168.1.134 "rm /var/lib/vz/dump/vzdump-lxc-<VMID>-<old-date>_*.vma.*
 
 **Cause:** `bpg/proxmox` v0.106.0 + PVE 9.x have a type mismatch on the `exclude-path` attribute. The Proxmox API returns it as `["path1", "path2"]` (JSON array), but the provider schema uses `CustomCommaSeparatedList` and can't parse it on refresh.
 
-**Workaround (applied):** The docker backup job was removed from Terraform state and config. It continues to run on PVE with its existing schedule, managed directly via the Proxmox UI.
+**Historical workaround:** The Docker backup job was removed from Terraform state and config and managed directly in the Proxmox UI.
 
-**If you need to re-import or manage it:**
-```bash
-# Check if provider is fixed first
-terraform plan
-
-# If still broken, keep managing manually via PVE
-# The backup job is created and scheduled outside Terraform
-
-# Re-import only when provider is confirmed fixed:
-terraform import proxmox_backup_job.docker prxhp136/docker-backup
-```
-
-**Status:** The docker backup job is the only one affected (it has `exclude-path` for `/data`). All other backup jobs in `backup.tf` work fine.
+**Status (resolved):** The `exclude-path` fix is available in `bpg/proxmox` >= 0.119.0. `main.tf` requires `>= 0.125.0, < 0.126.0`, and the Docker backup job is managed by Terraform again as `proxmox_backup_job.docker` in `backup.tf`, with `/data` excluded.
 
 **Related:** There's a similar issue with the `nodes` attribute on `proxmox_storage` directory-type resources (see `proxmox-storage.tf`).
 
@@ -146,7 +134,12 @@ Aunque `/dev/dri/renderD128` esté pasado al contenedor (`dev0: /dev/dri/renderD
 
 > ⚠️ **Este ajuste ya se revirtió una vez** (estaba en `Vaapi` y apareció de nuevo en `none`, probablemente tras una restauración/reinstalación de Jellyfin). Por eso ahora lo aplica Terraform.
 
-**Fix (Terraform):** `null_resource.jellyfin_hw_transcoding` (`jellyfin-container.tf`) ejecuta `scripts/jellyfin/set-encoding-options.sh` dentro del LXC 105. El script es idempotente: solo toca las claves de abajo, guarda `encoding.xml.bak` y reinicia Jellyfin únicamente si el archivo cambia. Se re-ejecuta cuando cambia el script.
+**Fix (Terraform):** `null_resource.jellyfin_hw_transcoding` (`jellyfin-container.tf`) ejecuta `scripts/jellyfin/set-encoding-options.sh` dentro del LXC 105. Se re-ejecuta cuando cambia el script.
+
+- Prepara los cambios en una copia temporal y verifica que estén todos los valores y todos los códecs de decodificación por hardware. Si falta alguno, falla sin modificar `encoding.xml`, crear un backup ni llamar a `systemctl`.
+- Si el resultado es idéntico, termina sin crear un backup ni llamar a `systemctl`.
+- Si hay cambios, guarda el contenido original en `encoding.xml.bak` antes de detener Jellyfin. Escribe el resultado sobre el archivo existente, sin reemplazarlo, para conservar el enlace simbólico, los permisos y las ACL, y vuelve a arrancar Jellyfin.
+- Si falla la parada, la escritura o el arranque, restaura el contenido de `encoding.xml.bak` en `encoding.xml` e intenta arrancar Jellyfin de nuevo.
 
 ```bash
 # Re-aplicar a mano (p. ej. tras restaurar el LXC 105 desde backup o reinstalar Jellyfin)
@@ -243,18 +236,3 @@ lifecycle {
 **Cause:** Entorno diferente al ejecutar vía SSH non-interactive desde Terraform (variables de entorno, PATH, etc.).
 
 **Workaround:** El prune de snapshots ZFS ya corre por cron (`zfs_snapshot_prune_cron`). El recurso manual no es crítico. Eliminar el bloque `null_resource.zfs_snapshot_prune_manual` de `cleanup.tf` y del estado con `terraform state rm`.
-
----
-
-## 4. Docker backup job orphaned from Terraform
-
-**Symptom:** `backup.tf` has the docker backup job commented out with a note. The job still exists and runs on PVE, but Terraform doesn't manage it.
-
-**Context:** See issue #3 above — the `exclude-path` provider bug forced us to remove it from Terraform.
-
-**What happens if you run `terraform apply`:** Terraform will NOT delete the job (it's not in state). The job will continue running as configured in PVE.
-
-**When to re-import:** Only after confirming `bpg/proxmox` has fixed the `exclude-path` parsing issue. Then uncomment the resource in `backup.tf` and run:
-```bash
-terraform import proxmox_backup_job.docker prxhp136/docker-backup
-```
