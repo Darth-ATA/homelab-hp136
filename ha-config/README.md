@@ -94,18 +94,28 @@ Replicates the washing machine PVPC automation for the Laurus LSV60-4 dishwasher
 | Dishwasher state | `input_select.lavavajillas_estado` |
 | Cheapest hour (today) | `sensor.lavavajillas_hora_mas_barata` |
 | In cheap hour now | `binary_sensor.lavavajillas_en_hora_barata` |
-| Cheapest hour (tomorrow) | `sensor.lavavajillas_hora_mas_barata_mañana` |
+| Cheapest hour (tomorrow) | `sensor.lavavajillas_hora_mas_barata_manana` |
 | Off by automation flag | `input_boolean.lavavajillas_apagada_por_automatizacion` |
 | Scheduled for tomorrow flag | `input_boolean.lavavajillas_programada_para_manana` |
 
-**States:** `inactivo`, `lavando`, `terminado_pendiente_abrir`, `abierto`
+**States:** `inactivo`, `esperando_hora_barata`, `lavando`, `terminado_pendiente_abrir`, `abierto`
+
+`esperando_hora_barata` means the cycle was started but the automation cut the plug to defer it
+to the cheap hour. It is not `lavando`: nothing is running. The same states apply to
+`input_select.lavadora_estado` (`terminado_pendiente_tendido`/`tendido` instead of
+`terminado_pendiente_abrir`/`abierto`).
 
 **Flow:**
-1. Detects cycle start when power > 5W sustained 30s
-2. If not in cheap hour (08-22), turns plug off and schedules for tomorrow's cheapest hour
-3. Turns plug on automatically when the cheapest hour arrives
+1. Detects cycle start when power > 5W sustained 30s and the state is `inactivo`
+2. If not in cheap hour (08-22), turns plug off, schedules for tomorrow's cheapest hour and
+   leaves the state as `esperando_hora_barata`; otherwise the state stays `lavando`
+3. Turns plug on automatically when the cheapest hour arrives and sets the state back to `lavando`
 4. At end of cycle (power < 10W for 5 min), notifies to open the dishwasher and leaves the plug on
 5. User taps "Ya lo abrí" to reset to `inactivo`
+
+Both appliances also have a "Reanudar tras arranque manual" automation: if the plug is switched
+on by hand while the state is `esperando_hora_barata`, the power rising above 5W for 30s sets the
+state back to `lavando` and clears the PVPC pause flags.
 
 ### Entity IDs
 

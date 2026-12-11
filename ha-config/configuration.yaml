@@ -149,19 +149,24 @@ input_select:
     name: "Lavadora - Estado"
     options:
       - inactivo
+      - esperando_hora_barata
       - lavando
       - terminado_pendiente_tendido
       - tendido
-    initial: inactivo
+    # Sin `initial`: input_select solo restaura su estado si no tiene `initial` definido
+    # (entity.py: `if self.current_option is not None: return`). Sin él, un reinicio de HA
+    # conserva la máquina de estados; con él, vuelve siempre a `inactivo`.
+    # La primera opción (`inactivo`) sigue siendo el valor por defecto en una instalación limpia.
     icon: "mdi:washing-machine"
   lavavajillas_estado:
     name: "Lavavajillas - Estado"
     options:
       - inactivo
+      - esperando_hora_barata
       - lavando
       - terminado_pendiente_abrir
       - abierto
-    initial: inactivo
+    # Sin `initial` para que el estado se restaure tras un reinicio (ver lavadora_estado).
     icon: "mdi:dishwasher"
 
 # =============================================================================
