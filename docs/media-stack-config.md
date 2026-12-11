@@ -196,6 +196,13 @@ Configuration:
 
 3. Rescan library after changes
 
+### Hardware transcoding (Intel QSV):
+Transcoding must use the N100 iGPU (QSV), otherwise 4K HDR/Dolby Vision files stutter on
+clients that need transcoding (e.g. Android TV). Enforced by Terraform
+(`null_resource.jellyfin_hw_transcoding` → `scripts/jellyfin/set-encoding-options.sh`).
+Settings, rationale and verification: see `docs/troubleshooting.md` §5.
+After restoring LXC 105 or reinstalling Jellyfin: `terraform apply -replace=null_resource.jellyfin_hw_transcoding`.
+
 ---
 
 ## 6. Deluge (Already Configured)
