@@ -10,109 +10,208 @@ script: !include scripts.yaml
 scene: !include scenes.yaml
 
 # =============================================================================
-# LAVADORA: Template sensors para automatización con PVPC
+# LAVADO: hora de inicio seleccionable (PVPC)
+# =============================================================================
+# `sensor.<aparato>_inicio_objetivo` es la única fuente de verdad: traduce el
+# modo elegido + la duración del ciclo en la hora de arranque más barata.
+# Todo lo demás (encender el enchufe, el estado `esperando_hora_barata`, la
+# tarjeta del dashboard) lee ese sensor, así que no hay dos verdades que se
+# puedan desincronizar.
+#
+# Los precios vienen de `sensor.esios_current_price` (pvpc_next 2.2.2), que
+# expone price_00h..price_23h SOLO del día en curso. Por eso no hay lógica de
+# "mañana": a las 00:00 el cálculo pasa al día nuevo por sí solo. Una ventana
+# que ya quedó en el pasado devuelve `unknown` en vez de inventar una hora.
+#
+# El bloque elegido cubre la duración completa del ciclo (ceil a horas), no la
+# hora más barata suelta: un ciclo de 90 min arrancado a las 14:00 paga 14 y 15.
 # =============================================================================
 template:
+  # ---------------------------------------------------------------------------
+  # LAVADORA
+  # ---------------------------------------------------------------------------
   - sensor:
-      - name: "Lavadora - Hora más barata"
-        unique_id: "lavadora_hora_mas_barata"
+      - name: "Lavadora - Inicio objetivo"
+        unique_id: "lavadora_inicio_objetivo"
+        device_class: timestamp
+        icon: "mdi:clock-start"
         state: >
-          {% set ns = namespace(min_hour=-1, min_price=999) %}
-          {% set start = [now().hour, 8] | max %}
-          {% for h in range(start, 22) %}
-            {% set p = state_attr('sensor.esios_current_price', 'price_%02dh' | format(h)) %}
-            {% if p is not none and p|float > 0 and p|float < ns.min_price %}
-              {% set ns.min_price = p|float %}
-              {% set ns.min_hour = h %}
-            {% endif %}
-          {% endfor %}
-          {{ ns.min_hour }}
-        availability: "{{ state_attr('sensor.esios_current_price', 'price_08h') is not none }}"
-        icon: "mdi:clock-outline"
-        unit_of_measurement: "h"
-
-  - binary_sensor:
-      - name: "Lavadora - En hora barata"
-        unique_id: "lavadora_hora_barata_ahora"
-        state: >
-          {% set cheapest = states('sensor.lavadora_hora_mas_barata') %}
-          {% if cheapest not in ['unknown', 'unavailable', 'none', '-1'] %}
-            {{ now().hour >= 8 and now().hour < 22 and now().hour == cheapest | int(-1) }}
+          {% set modo = states('input_select.lavadora_modo') %}
+          {% set modo = 'hora_mas_barata' if modo in ['unknown', 'unavailable', 'none', ''] else modo %}
+          {% set dur = states('input_number.lavadora_duracion_min') | int(90) %}
+          {% set n = (dur / 60) | round(0, 'ceil') | int %}
+          {% set listo = states('input_datetime.lavadora_hora_listo').split(' ')[-1].split(':')[0] | int(8) %}
+          {% set next_h = now().hour + 1 if now().minute > 0 else now().hour %}
+          {% set ns = namespace(lo=0, hi=0, valid=false) %}
+          {% if modo == 'hora_mas_barata' %}
+            {% set ns.lo = next_h %}
+            {% set ns.hi = 24 %}
+            {% set ns.valid = next_h + n <= 24 %}
+          {% elif modo == 'listo_por_la_manana' %}
+            {# `lo = next_h`: un bloque nunca puede empezar en una hora que ya pasó. #}
+            {% set ns.lo = next_h %}
+            {% set ns.hi = listo %}
+            {% set ns.valid = n <= listo and next_h < listo %}
+          {% elif modo == 'manana_00_12' %}
+            {% set ns.lo = next_h %}
+            {% set ns.hi = 12 %}
+            {% set ns.valid = next_h + n <= 12 %}
+          {% elif modo == 'tarde_12_24' %}
+            {% set ns.lo = [next_h, 12] | max %}
+            {% set ns.hi = 24 %}
+            {% set ns.valid = ns.lo + n <= 24 %}
+          {% elif modo == 'ahora' %}
+            {% set ns.valid = true %}
+          {% endif %}
+          {% if modo == 'ahora' %}
+            {{ now() }}
+          {% elif state_attr('sensor.esios_current_price', 'price_00h') is not none and ns.valid %}
+            {% set found = namespace(hour=none, cost=none) %}
+            {% for h in range(ns.lo, ns.hi - n + 1) %}
+              {% set acc = namespace(total=0.0, ok=true) %}
+              {% for k in range(h, h + n) %}
+                {% set p = state_attr('sensor.esios_current_price', 'price_%02dh' | format(k)) %}
+                {% if p is none %}
+                  {% set acc.ok = false %}
+                {% else %}
+                  {% set acc.total = acc.total + p | float %}
+                {% endif %}
+              {% endfor %}
+              {% if acc.ok and (found.cost is none or acc.total < found.cost) %}
+                {% set found.cost = acc.total %}
+                {% set found.hour = h %}
+              {% endif %}
+            {% endfor %}
+            {{ today_at('%02d:00' | format(found.hour)) if found.hour is not none else 'unknown' }}
           {% else %}
-            false
+            {{ 'unknown' }}
           {% endif %}
 
-  - sensor:
-      - name: "Lavadora - Hora más barata mañana"
-        unique_id: "lavadora_hora_mas_barata_mañana"
+      - name: "Lavadora - Fin estimado"
+        unique_id: "lavadora_fin_estimado"
+        device_class: timestamp
+        icon: "mdi:clock-end"
         state: >
-          {% set ns = namespace(min_hour=-1, min_price=999) %}
-          {% for h in range(8, 22) %}
-            {% set p = state_attr('sensor.esios_current_price', 'price_%02dh' | format(h)) %}
-            {% if p is not none and p|float > 0 and p|float < ns.min_price %}
-              {% set ns.min_price = p|float %}
-              {% set ns.min_hour = h %}
-            {% endif %}
-          {% endfor %}
-          {{ ns.min_hour }}
-        availability: "{{ state_attr('sensor.esios_current_price', 'price_08h') is not none }}"
-        icon: "mdi:clock-outline"
-        unit_of_measurement: "h"
-
-  - sensor:
-      - name: "Lavavajillas - Hora más barata"
-        unique_id: "lavavajillas_hora_mas_barata"
-        state: >
-          {% set ns = namespace(min_hour=-1, min_price=999) %}
-          {% set start = [now().hour, 8] | max %}
-          {% for h in range(start, 22) %}
-            {% set p = state_attr('sensor.esios_current_price', 'price_%02dh' | format(h)) %}
-            {% if p is not none and p|float > 0 and p|float < ns.min_price %}
-              {% set ns.min_price = p|float %}
-              {% set ns.min_hour = h %}
-            {% endif %}
-          {% endfor %}
-          {{ ns.min_hour }}
-        availability: "{{ state_attr('sensor.esios_current_price', 'price_08h') is not none }}"
-        icon: "mdi:clock-outline"
-        unit_of_measurement: "h"
-
-  - binary_sensor:
-      - name: "Lavavajillas - En hora barata"
-        unique_id: "lavavajillas_hora_barata_ahora"
-        state: >
-          {% set cheapest = states('sensor.lavavajillas_hora_mas_barata') %}
-          {% if cheapest not in ['unknown', 'unavailable', 'none', '-1'] %}
-            {{ now().hour >= 8 and now().hour < 22 and now().hour == cheapest | int(-1) }}
+          {% set ini = states('sensor.lavadora_inicio_objetivo') %}
+          {% set dur = states('input_number.lavadora_duracion_min') | int(90) %}
+          {% if ini in ['unknown', 'unavailable', 'none', ''] %}
+            {{ 'unknown' }}
           {% else %}
-            false
+            {{ (ini | as_datetime) + timedelta(minutes=dur) }}
           {% endif %}
 
-  - sensor:
-      - name: "Lavavajillas - Hora más barata mañana"
-        unique_id: "lavavajillas_hora_mas_barata_mañana"
+  - binary_sensor:
+      - name: "Lavadora - En ventana"
+        unique_id: "lavadora_en_ventana"
+        icon: "mdi:washing-machine"
         state: >
-          {% set ns = namespace(min_hour=-1, min_price=999) %}
-          {% for h in range(8, 22) %}
-            {% set p = state_attr('sensor.esios_current_price', 'price_%02dh' | format(h)) %}
-            {% if p is not none and p|float > 0 and p|float < ns.min_price %}
-              {% set ns.min_price = p|float %}
-              {% set ns.min_hour = h %}
-            {% endif %}
-          {% endfor %}
-          {{ ns.min_hour }}
-        availability: "{{ state_attr('sensor.esios_current_price', 'price_08h') is not none }}"
-        icon: "mdi:clock-outline"
-        unit_of_measurement: "h"
+          {% set ini = states('sensor.lavadora_inicio_objetivo') %}
+          {% set fin = states('sensor.lavadora_fin_estimado') %}
+          {% if ini in ['unknown', 'unavailable', 'none', ''] or fin in ['unknown', 'unavailable', 'none', ''] %}
+            false
+          {% else %}
+            {{ (ini | as_datetime) <= now() < (fin | as_datetime) }}
+          {% endif %}
+
+  # ---------------------------------------------------------------------------
+  # LAVAVAJILLAS
+  # ---------------------------------------------------------------------------
+  - sensor:
+      - name: "Lavavajillas - Inicio objetivo"
+        unique_id: "lavavajillas_inicio_objetivo"
+        device_class: timestamp
+        icon: "mdi:clock-start"
+        state: >
+          {% set modo = states('input_select.lavavajillas_modo') %}
+          {% set modo = 'hora_mas_barata' if modo in ['unknown', 'unavailable', 'none', ''] else modo %}
+          {% set dur = states('input_number.lavavajillas_duracion_min') | int(105) %}
+          {% set n = (dur / 60) | round(0, 'ceil') | int %}
+          {% set listo = states('input_datetime.lavavajillas_hora_listo').split(' ')[-1].split(':')[0] | int(8) %}
+          {% set next_h = now().hour + 1 if now().minute > 0 else now().hour %}
+          {# Mutex de potencia: 3450 W contratados y ~2050 W por máquina, así que
+             las dos no pueden compartir hora. La lavadora manda; el lavavajillas
+             descarta los bloques que se solapan con su ventana. La dependencia va
+             en un solo sentido para no crear un ciclo entre plantillas. #}
+          {% set lav = states('sensor.lavadora_inicio_objetivo') %}
+          {% set lav_n = ((states('input_number.lavadora_duracion_min') | int(90)) / 60) | round(0, 'ceil') | int %}
+          {% set lav_h = (lav | as_datetime).hour if lav not in ['unknown', 'unavailable', 'none', ''] else -1 %}
+          {% set ns = namespace(lo=0, hi=0, valid=false) %}
+          {% if modo == 'hora_mas_barata' %}
+            {% set ns.lo = next_h %}
+            {% set ns.hi = 24 %}
+            {% set ns.valid = next_h + n <= 24 %}
+          {% elif modo == 'listo_por_la_manana' %}
+            {# `lo = next_h`: un bloque nunca puede empezar en una hora que ya pasó. #}
+            {% set ns.lo = next_h %}
+            {% set ns.hi = listo %}
+            {% set ns.valid = n <= listo and next_h < listo %}
+          {% elif modo == 'manana_00_12' %}
+            {% set ns.lo = next_h %}
+            {% set ns.hi = 12 %}
+            {% set ns.valid = next_h + n <= 12 %}
+          {% elif modo == 'tarde_12_24' %}
+            {% set ns.lo = [next_h, 12] | max %}
+            {% set ns.hi = 24 %}
+            {% set ns.valid = ns.lo + n <= 24 %}
+          {% elif modo == 'ahora' %}
+            {% set ns.valid = true %}
+          {% endif %}
+          {% if modo == 'ahora' %}
+            {{ now() }}
+          {% elif state_attr('sensor.esios_current_price', 'price_00h') is not none and ns.valid %}
+            {% set found = namespace(hour=none, cost=none) %}
+            {% for h in range(ns.lo, ns.hi - n + 1) %}
+              {% set acc = namespace(total=0.0, ok=true) %}
+              {% for k in range(h, h + n) %}
+                {% set p = state_attr('sensor.esios_current_price', 'price_%02dh' | format(k)) %}
+                {% if p is none %}
+                  {% set acc.ok = false %}
+                {% else %}
+                  {% set acc.total = acc.total + p | float %}
+                {% endif %}
+              {% endfor %}
+              {% set libre = lav_h < 0 or h >= lav_h + lav_n or h + n <= lav_h %}
+              {% if acc.ok and libre and (found.cost is none or acc.total < found.cost) %}
+                {% set found.cost = acc.total %}
+                {% set found.hour = h %}
+              {% endif %}
+            {% endfor %}
+            {{ today_at('%02d:00' | format(found.hour)) if found.hour is not none else 'unknown' }}
+          {% else %}
+            {{ 'unknown' }}
+          {% endif %}
+
+      - name: "Lavavajillas - Fin estimado"
+        unique_id: "lavavajillas_fin_estimado"
+        device_class: timestamp
+        icon: "mdi:clock-end"
+        state: >
+          {% set ini = states('sensor.lavavajillas_inicio_objetivo') %}
+          {% set dur = states('input_number.lavavajillas_duracion_min') | int(105) %}
+          {% if ini in ['unknown', 'unavailable', 'none', ''] %}
+            {{ 'unknown' }}
+          {% else %}
+            {{ (ini | as_datetime) + timedelta(minutes=dur) }}
+          {% endif %}
+
+  - binary_sensor:
+      - name: "Lavavajillas - En ventana"
+        unique_id: "lavavajillas_en_ventana"
+        icon: "mdi:dishwasher"
+        state: >
+          {% set ini = states('sensor.lavavajillas_inicio_objetivo') %}
+          {% set fin = states('sensor.lavavajillas_fin_estimado') %}
+          {% if ini in ['unknown', 'unavailable', 'none', ''] or fin in ['unknown', 'unavailable', 'none', ''] %}
+            false
+          {% else %}
+            {{ (ini | as_datetime) <= now() < (fin | as_datetime) }}
+          {% endif %}
 
 # Booleanos internos de control de la lógica PVPC (no expuestos al usuario)
 input_boolean:
   lavadora_apagada_por_automatizacion:
     name: "Lavadora - Apagada por automatización"
     icon: "mdi:power-plug-off"
-  lavadora_programada_para_manana:
-    name: "Lavadora - Programada para manana"
-    icon: "mdi:clock-start"
   modo_ventilacion_nocturna:
     name: "Night purge - Modo activo"
     icon: "mdi:weather-night"
@@ -125,9 +224,6 @@ input_boolean:
   lavavajillas_apagada_por_automatizacion:
     name: "Lavavajillas - Apagada por automatización"
     icon: "mdi:power-plug-off"
-  lavavajillas_programada_para_manana:
-    name: "Lavavajillas - Programada para manana"
-    icon: "mdi:clock-start"
 
 input_select:
   ventilation_state:
@@ -168,6 +264,65 @@ input_select:
       - abierto
     # Sin `initial` para que el estado se restaure tras un reinicio (ver lavadora_estado).
     icon: "mdi:dishwasher"
+  # Modo de inicio: qué hora se elige para arrancar el ciclo.
+  # `solo_manual` no toca el enchufe nunca; `ahora` arranca sin diferir.
+  lavadora_modo:
+    name: "Lavadora - Modo de inicio"
+    options:
+      - hora_mas_barata
+      - listo_por_la_manana
+      - manana_00_12
+      - tarde_12_24
+      - ahora
+      - solo_manual
+    icon: "mdi:calendar-clock"
+  lavavajillas_modo:
+    name: "Lavavajillas - Modo de inicio"
+    options:
+      - hora_mas_barata
+      - listo_por_la_manana
+      - manana_00_12
+      - tarde_12_24
+      - ahora
+      - solo_manual
+    icon: "mdi:calendar-clock"
+
+input_datetime:
+  # Hora a la que el ciclo tiene que estar terminado (modo `listo_por_la_manana`).
+  lavadora_hora_listo:
+    name: "Lavadora - Lista a las"
+    initial: "08:00:00"
+    has_date: false
+    has_time: true
+    icon: "mdi:clock-check-outline"
+  lavavajillas_hora_listo:
+    name: "Lavavajillas - Listo a las"
+    initial: "08:00:00"
+    has_date: false
+    has_time: true
+    icon: "mdi:clock-check-outline"
+
+input_number:
+  # Duración real del ciclo, medida del histórico: lavadora 65-115 min,
+  # lavavajillas 90-105 min. El bloque barato se calcula con este valor.
+  lavadora_duracion_min:
+    name: "Lavadora - Duración del ciclo"
+    initial: 90
+    min: 30
+    max: 240
+    step: 5
+    unit_of_measurement: "min"
+    mode: box
+    icon: "mdi:timer-sand"
+  lavavajillas_duracion_min:
+    name: "Lavavajillas - Duración del ciclo"
+    initial: 105
+    min: 30
+    max: 240
+    step: 5
+    unit_of_measurement: "min"
+    mode: box
+    icon: "mdi:timer-sand"
 
 # =============================================================================
 # CIRCADIAN LIGHTING: Despacho (claytonjn/hass-circadian_lighting)
