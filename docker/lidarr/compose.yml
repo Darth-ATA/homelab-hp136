@@ -9,6 +9,8 @@ services:
     volumes:
       - /root/docker/lidarr/config:/config
       - /data:/data
+      - /data/torrents:/downloads
+      - /data/soulseek/downloads:/data/soulseek/downloads
     ports:
       - "8686:8686"
     restart: unless-stopped

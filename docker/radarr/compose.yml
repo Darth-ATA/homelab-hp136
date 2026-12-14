@@ -9,6 +9,7 @@ services:
     volumes:
       - /root/docker/radarr/config:/config
       - /data:/data
+      - /data/torrents:/downloads
     ports:
       - "7878:7878"
     restart: unless-stopped
