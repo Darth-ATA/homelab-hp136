@@ -23,7 +23,7 @@ LXC_EXEC="$SSH_CMD pct exec $LXC_ID --"
 SERVICES=(
   "npm"
   "vaultwarden"
-  "deluge"
+  "qbittorrent"
   "prowlarr"
   "radarr"
   "sonarr"
@@ -225,7 +225,7 @@ NEXT STEPS:
    # Edit .env with your ProtonVPN credentials
 
 2. Restart services that need VPN:
-   pct exec $LXC_ID -- docker compose -f /root/docker/deluge/compose.yml up -d
+   pct exec $LXC_ID -- docker compose -f /root/docker/qbittorrent/compose.yml up -d
 
 3. Configure *arr root folders (if fresh install):
    Radarr → /data/media/movies
