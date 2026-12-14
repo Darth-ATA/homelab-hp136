@@ -48,8 +48,19 @@ This skill is mandatory when touching `ha-config/`. Its hard rules:
 ## Dishwasher state design
 
 - Follows the same pattern as the washing machine.
-- Single `input_select.lavavajillas_estado` with 5 explicit states (`inactivo`, `esperando_hora_barata`, `lavando`, `terminado_pendiente_abrir`, `abierto`) plus 2 internal PVPC control booleans (`lavavajillas_apagada_por_automatizacion`, `lavavajillas_programada_para_manana`).
-- Template sensors: `sensor.lavavajillas_hora_mas_barata`, `binary_sensor.lavavajillas_en_hora_barata`, `sensor.lavavajillas_hora_mas_barata_manana`.
+- Single `input_select.lavavajillas_estado` with 5 explicit states (`inactivo`, `esperando_hora_barata`, `lavando`, `terminado_pendiente_abrir`, `abierto`) plus 1 internal PVPC control boolean (`lavavajillas_apagada_por_automatizacion`).
+- Start scheduling lives in `sensor.lavavajillas_inicio_objetivo` (mode + duration → target hour), not in the automations. See "Start mode design" below.
+
+## Start mode design
+
+- The user picks *when* to run, not *which hour is cheapest*: `input_select.<x>_modo` with `hora_mas_barata`, `listo_por_la_manana`, `manana_00_12`, `tarde_12_24`, `ahora`, `solo_manual`.
+- One template sensor per appliance, `sensor.<x>_inicio_objetivo`, translates mode + `input_number.<x>_duracion_min` into a target start timestamp. Automations never compute prices; they compare `now()` against that sensor.
+- The chosen block covers the whole cycle (`ceil(minutes/60)` hours), not the single cheapest hour: a 90-minute cycle started at 14:00 pays for 14 and 15.
+- `sensor.<x>_fin_estimado` and `binary_sensor.<x>_en_ventana` derive from the start sensor, so "inside the cheap window" has exactly one definition.
+- Two automations replace the old tree of `choose` branches: "Inicio de ciclo" decides run-now vs park, and "Encender en hora objetivo" restores the plug. The previous design had four separate sensors, a 2-hour proximity threshold, a "tomorrow" flag and three fallback branches — and the "tomorrow" sensor never looked at tomorrow.
+- `sensor.<x>_hora_mas_barata_manana` was a lie: it looped `range(8, 22)` over *today's* `price_%02dh`, so after 22:00 it could not produce a future hour and the flow fell back to 08:00 at an expensive price. Tomorrow's prices are not exposed by `pvpc_next` at all; the new design recomputes at midnight instead of pretending.
+- `next_h = now().hour + 1 if now().minute > 0 else now().hour` can reach 24. Every window uses `next_h + n <= 24` as its validity guard, so a window with no room left today returns `unknown` rather than a past hour.
+- No known target (no prices, or the window already elapsed) means **run now**. Parking a load with no resume time leaves wet clothes indefinitely, which is worse than an expensive cycle.
 - The "Ya lo abrí" button only works when the state is `terminado_pendiente_abrir`.
 - The reset turns flags off before returning to `inactivo` to prevent the 5-minute reminder from firing again.
 - At end of cycle, the plug (`switch.sonoff_s60zbtpf`) is left **on** so it is accessible for the next load.

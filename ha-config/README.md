@@ -92,26 +92,56 @@ Replicates the washing machine PVPC automation for the Laurus LSV60-4 dishwasher
 | Plug switch | `switch.sonoff_s60zbtpf` |
 | Power sensor | `sensor.sonoff_s60zbtpf_potencia` |
 | Dishwasher state | `input_select.lavavajillas_estado` |
-| Cheapest hour (today) | `sensor.lavavajillas_hora_mas_barata` |
-| In cheap hour now | `binary_sensor.lavavajillas_en_hora_barata` |
-| Cheapest hour (tomorrow) | `sensor.lavavajillas_hora_mas_barata_manana` |
+| Start mode | `input_select.lavavajillas_modo` |
+| Target start | `sensor.lavavajillas_inicio_objetivo` |
+| Estimated end | `sensor.lavavajillas_fin_estimado` |
+| Inside its window now | `binary_sensor.lavavajillas_en_ventana` |
+| Cycle duration | `input_number.lavavajillas_duracion_min` |
+| Ready by | `input_datetime.lavavajillas_hora_listo` |
 | Off by automation flag | `input_boolean.lavavajillas_apagada_por_automatizacion` |
-| Scheduled for tomorrow flag | `input_boolean.lavavajillas_programada_para_manana` |
 
 **States:** `inactivo`, `esperando_hora_barata`, `lavando`, `terminado_pendiente_abrir`, `abierto`
 
 `esperando_hora_barata` means the cycle was started but the automation cut the plug to defer it
-to the cheap hour. It is not `lavando`: nothing is running. The same states apply to
+to the target hour. It is not `lavando`: nothing is running. The same states apply to
 `input_select.lavadora_estado` (`terminado_pendiente_tendido`/`tendido` instead of
 `terminado_pendiente_abrir`/`abierto`).
 
+**Start modes** (`input_select.<appliance>_modo`):
+
+| Mode | Meaning |
+|------|---------|
+| `hora_mas_barata` | cheapest block between now and midnight |
+| `listo_por_la_manana` | cheapest block that **ends** before `input_datetime.<x>_hora_listo` (default 08:00) |
+| `manana_00_12` | cheapest block between 00:00 and 12:00 |
+| `tarde_12_24` | cheapest block between 12:00 and 24:00 |
+| `ahora` | never defers |
+| `solo_manual` | never touches the plug |
+
+`listo_por_la_manana` is the "para tender sobre las 8-9" option: it is not a fixed hour but
+`hora_listo` minus the cycle duration, so a 90-minute cycle that must be ready at 08:00 starts at
+the cheapest hour that still ends before 08:00.
+
 **Flow:**
 1. Detects cycle start when power > 5W sustained 30s and the state is `inactivo`
-2. If not in cheap hour (08-22), turns plug off, schedules for tomorrow's cheapest hour and
-   leaves the state as `esperando_hora_barata`; otherwise the state stays `lavando`
-3. Turns plug on automatically when the cheapest hour arrives and sets the state back to `lavando`
-4. At end of cycle (power < 10W for 5 min), notifies to open the dishwasher and leaves the plug on
-5. User taps "Ya lo abrí" to reset to `inactivo`
+2. If the start is inside `binary_sensor.<x>_en_ventana`, the cycle runs as-is
+3. Otherwise, if `sensor.<x>_inicio_objetivo` is in the future, turns the plug off and leaves the
+   state as `esperando_hora_barata`
+4. Turns the plug back on when the target hour arrives and sets the state back to `lavando`
+5. At end of cycle (power < 10W for 5 min), notifies to open the dishwasher and leaves the plug on
+6. User taps "Ya lo abrí" to reset to `inactivo`
+
+`switch.turn_on` does not guarantee the program resumes: both machines keep the selected program
+in memory but the observed history shows power coming back anywhere between 0 and 15 minutes
+later, and sometimes never. The notification says so instead of promising a running cycle.
+
+### Power mutex between the two appliances
+
+`sensor.esios_available_power` is 3450 W and each machine peaks around 2050 W, so both starting in
+the same cheap hour trips the breaker. `sensor.lavavajillas_inicio_objetivo` therefore discards any
+candidate block that overlaps the washing machine's window. The dependency is one-directional
+(dishwasher reads washer, never the reverse) so the two templates cannot form a cycle. The washing
+machine always wins; to invert the priority, swap the direction of that one read.
 
 Both appliances also have a "Reanudar tras arranque manual" automation: if the plug is switched
 on by hand while the state is `esperando_hora_barata`, the power rising above 5W for 30s sets the
