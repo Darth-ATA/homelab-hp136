@@ -122,3 +122,33 @@ explicit check of the rendered template exposed it:
 states('sensor.lavadora_hora_mas_barata_mañana') -> unknown -> int(-1) -> -1
 states('sensor.lavadora_hora_mas_barata_manana') -> 14
 ```
+
+### `.hour` on a sensor timestamp is UTC, not local
+
+Home Assistant publishes `device_class: timestamp` states with a `+00:00` offset even when the
+instance runs in `Europe/Madrid`. `.hour` keeps the offset of the parsed value, while `now().hour`,
+`today_at()` and every hour the templates iterate over are **local**:
+
+```text
+state                             2026-12-14T13:00:00+00:00
+(state | as_datetime).hour        13   <- UTC
+(state | as_datetime | as_local).hour  14   <- local, the one to compare
+now().hour                        14
+```
+
+This broke the washer/dishwasher power mutex: the dishwasher subtracted the washer's window using
+hour 13 instead of 14, so it happily scheduled itself on top of the washer (15:00 local, inside the
+washer's 14-16 block). It is off by one hour in winter and **two** in summer, which is why it is
+worth actually mounting a probe rather than reasoning about it.
+
+Two rules that follow:
+
+- Any hour extracted from a sensor state and compared against `now().hour`, `today_at()` or an
+  `input_datetime` hour must go through `as_local`.
+- Anything **displayed** from a sensor timestamp (`strftime('%H:%M')` in a notification) also needs
+  `as_local`, or the message announces the UTC hour. Comparisons (`> now()`, `<= now() <`) are
+  timezone-aware and need no conversion.
+
+The first test suite missed it because the fixture injected the washer hour as `+01:00`, which makes
+`.hour` agree with the local hour by accident. Fixtures must use the shape production produces
+(`+00:00`); a test that only passes with a hand-made offset is testing the fixture.
