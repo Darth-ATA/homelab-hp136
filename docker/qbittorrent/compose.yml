@@ -6,16 +6,9 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=Europe/Madrid
-      - WEBUI_PORT=8080
+      - WEBUI_PORT=8090
     volumes:
       - /root/docker/qbittorrent/config:/config
       - /data/torrents:/downloads
-    ports:
-      - "8081:8080"  # qBittorrent UI
-      - "6881:6881"   # Torrent port
-      - "6881:6881/udp"
+    network_mode: host
     restart: unless-stopped
-
-networks:
-  default:
-    name: arrsuite
