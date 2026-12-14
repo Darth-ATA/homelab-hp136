@@ -134,7 +134,11 @@ template:
              en un solo sentido para no crear un ciclo entre plantillas. #}
           {% set lav = states('sensor.lavadora_inicio_objetivo') %}
           {% set lav_n = ((states('input_number.lavadora_duracion_min') | int(90)) / 60) | round(0, 'ceil') | int %}
-          {% set lav_h = (lav | as_datetime).hour if lav not in ['unknown', 'unavailable', 'none', ''] else -1 %}
+          {# `as_local` es obligatorio: el sensor emite la hora en UTC (`+00:00`) y
+             `.hour` la devuelve en su propio offset, mientras que `h` y `next_h`
+             son horas locales. Sin convertir, el mutex queda corrido 1 h en
+             invierno y 2 h en verano. #}
+          {% set lav_h = (lav | as_datetime | as_local).hour if lav not in ['unknown', 'unavailable', 'none', ''] else -1 %}
           {% set ns = namespace(lo=0, hi=0, valid=false) %}
           {% if modo == 'hora_mas_barata' %}
             {% set ns.lo = next_h %}

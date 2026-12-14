@@ -313,7 +313,7 @@
         {{ states('sensor.lavadora_inicio_objetivo') not in ['unknown', 'unavailable', 'none', '']
            and (states('sensor.lavadora_inicio_objetivo') | as_datetime) > now() }}
       hora_objetivo: >-
-        {{ (states('sensor.lavadora_inicio_objetivo') | as_datetime).strftime('%H:%M')
+        {{ (states('sensor.lavadora_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M')
            if states('sensor.lavadora_inicio_objetivo') not in ['unknown', 'unavailable', 'none', ''] else '?' }}
       precios_disponibles: >-
         {{ state_attr('sensor.esios_current_price', 'price_00h') is not none }}
@@ -740,7 +740,7 @@
         {{ states('sensor.lavavajillas_inicio_objetivo') not in ['unknown', 'unavailable', 'none', '']
            and (states('sensor.lavavajillas_inicio_objetivo') | as_datetime) > now() }}
       hora_objetivo: >-
-        {{ (states('sensor.lavavajillas_inicio_objetivo') | as_datetime).strftime('%H:%M')
+        {{ (states('sensor.lavavajillas_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M')
            if states('sensor.lavavajillas_inicio_objetivo') not in ['unknown', 'unavailable', 'none', ''] else '?' }}
       precios_disponibles: >-
         {{ state_attr('sensor.esios_current_price', 'price_00h') is not none }}
