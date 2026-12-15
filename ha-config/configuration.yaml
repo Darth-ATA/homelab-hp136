@@ -82,9 +82,9 @@ template:
                 {% set found.hour = h %}
               {% endif %}
             {% endfor %}
-            {{ today_at('%02d:00' | format(found.hour)) if found.hour is not none else 'unknown' }}
+            {{ today_at('%02d:00' | format(found.hour)) if found.hour is not none else none }}
           {% else %}
-            {{ 'unknown' }}
+            {{ none }}
           {% endif %}
 
       - name: "Lavadora - Fin estimado"
@@ -95,7 +95,7 @@ template:
           {% set ini = states('sensor.lavadora_inicio_objetivo') %}
           {% set dur = states('input_number.lavadora_duracion_min') | int(90) %}
           {% if ini in ['unknown', 'unavailable', 'none', ''] %}
-            {{ 'unknown' }}
+            {{ none }}
           {% else %}
             {{ (ini | as_datetime) + timedelta(minutes=dur) }}
           {% endif %}
@@ -180,9 +180,9 @@ template:
                 {% set found.hour = h %}
               {% endif %}
             {% endfor %}
-            {{ today_at('%02d:00' | format(found.hour)) if found.hour is not none else 'unknown' }}
+            {{ today_at('%02d:00' | format(found.hour)) if found.hour is not none else none }}
           {% else %}
-            {{ 'unknown' }}
+            {{ none }}
           {% endif %}
 
       - name: "Lavavajillas - Fin estimado"
@@ -193,7 +193,7 @@ template:
           {% set ini = states('sensor.lavavajillas_inicio_objetivo') %}
           {% set dur = states('input_number.lavavajillas_duracion_min') | int(105) %}
           {% if ini in ['unknown', 'unavailable', 'none', ''] %}
-            {{ 'unknown' }}
+            {{ none }}
           {% else %}
             {{ (ini | as_datetime) + timedelta(minutes=dur) }}
           {% endif %}

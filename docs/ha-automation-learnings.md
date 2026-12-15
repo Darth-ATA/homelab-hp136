@@ -152,3 +152,28 @@ Two rules that follow:
 The first test suite missed it because the fixture injected the washer hour as `+01:00`, which makes
 `.hour` agree with the local hour by accident. Fixtures must use the shape production produces
 (`+00:00`); a test that only passes with a hand-made offset is testing the fixture.
+
+### `device_class: timestamp` templates must return `none`, not `'unknown'`
+
+Returning the string `'unknown'` from a timestamp template sensor works — the state ends up
+`unknown` — but it also logs an ERROR on every render that takes that branch:
+
+```text
+ERROR [template.validators] Received invalid sensor state: unknown
+      for entity sensor.lavadora_inicio_objetivo, expected a valid timestamp
+```
+
+The entity is fine; the log is not. `homeassistant/components/template/sensor.py` validates any
+non-`None` result as a timestamp, and `validate_datetime` logs the failure before returning `None`.
+Returning `none` from Jinja reaches that check as a real `None` (`_parse_result('None')` goes through
+`ast.literal_eval`) and `_validate_state` returns early:
+
+```jinja
+{{ today_at('%02d:00' | format(found.hour)) if found.hour is not none else none }}
+```
+
+The same applies to any `device_class: date` or `uptime` sensor. `binary_sensor` templates are
+unaffected — `'unknown'` there is a normal state and never validated as a value.
+
+Rule of thumb: `'unknown'` is a *state string* you compare against (`states(x) in ['unknown', ...]`);
+`none` is what a template should **return** when it has no value.
