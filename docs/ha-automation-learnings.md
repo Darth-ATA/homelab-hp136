@@ -5,6 +5,33 @@
 - The script `scripts/deploy-ha-config.sh` expects **relative filenames** (`automations.yaml`), **not absolute paths**. Passing absolute paths makes `resolve_files` fail to find the files and exit with "No valid files to deploy".
 - You cannot have **two `input_select:` blocks** at the same level in `configuration.yaml`. YAML merges duplicate keys and the second overwrites the first; all `input_select` entries must live in a single block.
 
+## Testing the templates
+
+`make ha-test` (or `./scripts/test-ha-templates.sh`) runs `scripts/test-ha-templates.py` **inside the
+Home Assistant container**, because it imports `homeassistant.helpers.template` and renders with the
+real engine: a stubbed state machine, a stubbed clock, and fake prices. Only the data is fake.
+
+That is deliberate. Two bugs shipped because the "test" was a fixture that did not reproduce
+production: the UTC offset bug below, and the `'unknown'` timestamp below. Both are now pinned by the
+suite, and the suite is validated by reintroducing them:
+
+```bash
+# mutate a copy and watch the tests fail -- this is how the harness earns trust
+cp /config/configuration.yaml /tmp/mutex-bug.yaml   # then drop `as_local` from the mutex
+python3 - /tmp/mutex-bug.yaml      # 4 failures: picks 15 instead of 16, inside the washer's window
+```
+
+Three things the harness gets right on purpose:
+
+- It sets `dt_util.set_default_time_zone(Europe/Madrid)` and **fails closed** if the zone is not
+  Madrid, because with `UTC` the `as_local` filter is a no-op and the timezone bug becomes invisible.
+- Every timestamp fixture is emitted with a `+00:00` offset, the shape production publishes.
+- It reads `/config/configuration.yaml` only after the wrapper proves the deployed file matches the
+  repository by sha256; a test of a file you are not about to ship is worse than no test.
+
+What it does **not** cover: the automations. `automations.yaml` is not rendered by this harness, so the
+five-branch start logic is still verified by reading traces, not by tests.
+
 ## HACS / Marketplace
 
 - HACS **does not work on Home Assistant 2026.11 and newer** (verified on 2026.11.2). It has been replaced by the native **Marketplace** integration.

@@ -180,6 +180,19 @@ Two consequences worth knowing:
 - `scripts/deploy-ha-config.sh` deploys the top-level YAML only. It never pushes this file, so deploying automations cannot silently revert a UI edit.
 - Restoring the snapshot is therefore manual: copy it to `/config/.storage/lovelace.dashboard_dashboard` and restart HA Core. On a rebuilt instance the cards come back, but a stale snapshot would overwrite newer UI work — run `--check` first.
 
+## Testing the templates
+
+`make ha-test` runs the template suite against the deployed configuration:
+
+```bash
+./scripts/test-ha-templates.sh              # verify sha256 drift, then test
+./scripts/test-ha-templates.sh --allow-drift  # test whatever is deployed
+```
+
+Exit codes matter: `0` passed, `1` assertions failed, `2` could not run (unreachable VM, container down, or the deployed file differs from the repository). That last case is deliberate — the suite refuses to describe a file you are not about to ship.
+
+The assertions live in `scripts/test-ha-templates.py` and import Home Assistant's own template engine, so they render with the real filters (`as_local`, `today_at`, `as_datetime`) against a stubbed state machine and clock. See `docs/ha-automation-learnings.md` for why that distinction is not optional here.
+
 ## Recovery Instructions
 
 ### Option 1: Full Recovery (using .storage files)
