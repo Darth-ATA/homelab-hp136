@@ -48,6 +48,16 @@ apply:                   ## terraform apply
 fmt:                     ## terraform fmt (recursive)
 	terraform fmt -recursive
 
+# ── Home Assistant ─────────────────────────────────────────────
+
+.PHONY: ha-test
+ha-test:                 ## Run the HA template tests (needs the config deployed)
+	./scripts/test-ha-templates.sh
+
+.PHONY: ha-snapshot-dashboard
+ha-snapshot-dashboard:   ## Pull the UI-managed dashboard into the repository
+	./scripts/snapshot-ha-dashboard.sh
+
 # ── General ────────────────────────────────────────────────────
 
 .PHONY: ssh
