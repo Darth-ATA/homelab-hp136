@@ -19,11 +19,12 @@ ha-config/
 │   └── script/
 │       └── homeassitant/
 │           └── confirmable_notification.yaml
-├── .storage/               # HA internal state (for recovery)
-│   ├── core.config           # Core config (location, timezone, etc.)
-│   ├── core.area_registry   # Area definitions
-│   ├── core.config_entries   # Integration configurations
-│   └── core.device_registry # Device registry
+├── .storage/                       # HA internal state (for recovery)
+│   ├── core.config                 # Core config (location, timezone, etc.)
+│   ├── core.area_registry          # Area definitions
+│   ├── core.config_entries         # Integration configurations
+│   ├── core.device_registry        # Device registry
+│   └── lovelace.dashboard_dashboard # Dashboard (UI-managed, see below)
 └── README.md               # This file
 ```
 
@@ -158,6 +159,26 @@ The automations use these entity IDs (verify in HA Developer Tools > States and 
 | Sun | `sun.sun` (built-in) |
 
 **Note**: ble_adv may expose the fan as `number.<name>_speed` (1-6) instead of a `fan` entity. If so, replace `fan.set_percentage` with `number.set_value` and adjust the range.
+
+## Dashboard (UI-managed)
+
+The Lovelace dashboard is edited in the UI, so it has no YAML source: Home Assistant keeps it in `/config/.storage/lovelace.dashboard_dashboard`. That file is versioned here as a snapshot, which means **the repository is a copy, not the source of truth** — the running instance wins until someone pulls the change down.
+
+To keep the two in sync, edit the dashboard in the UI, then:
+
+```bash
+./scripts/snapshot-ha-dashboard.sh          # pull the current version into the repo
+./scripts/snapshot-ha-dashboard.sh --check  # only report drift; exit 2 when stale
+git diff ha-config/.storage/lovelace.dashboard_dashboard
+git commit -am "docs(ha): refresh dashboard snapshot"
+```
+
+The script validates the JSON before writing, prints which cards changed, and refuses to touch the file when the download is empty or malformed.
+
+Two consequences worth knowing:
+
+- `scripts/deploy-ha-config.sh` deploys the top-level YAML only. It never pushes this file, so deploying automations cannot silently revert a UI edit.
+- Restoring the snapshot is therefore manual: copy it to `/config/.storage/lovelace.dashboard_dashboard` and restart HA Core. On a rebuilt instance the cards come back, but a stale snapshot would overwrite newer UI work — run `--check` first.
 
 ## Recovery Instructions
 
