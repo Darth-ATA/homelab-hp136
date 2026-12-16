@@ -228,6 +228,12 @@ input_boolean:
   lavavajillas_apagada_por_automatizacion:
     name: "Lavavajillas - Apagada por automatización"
     icon: "mdi:power-plug-off"
+  adaptive_lighting_activo:
+    name: "Adaptive Lighting - Activo"
+    icon: "mdi:brightness-auto"
+  adaptive_lighting_despacho:
+    name: "Adaptive Lighting - Despacho"
+    icon: "mdi:brightness-auto"
 
 input_select:
   ventilation_state:
@@ -290,6 +296,13 @@ input_select:
       - ahora
       - solo_manual
     icon: "mdi:calendar-clock"
+  modo_epoca:
+    name: "Época del año"
+    options:
+      - verano
+      - invierno
+    initial: invierno
+    icon: "mdi:thermometer"
 
 input_datetime:
   # Hora a la que el ciclo tiene que estar terminado (modo `listo_por_la_manana`).

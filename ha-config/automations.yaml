@@ -1,113 +1,4 @@
-# =============================================================================
-# CIRCADIANA: LUZ DE DESPACHO
-# Ajusta temperatura de color y brillo según la hora del día.
-# Horario laboral (08:00-21:00): brillo al 100%, temperatura varía.
-# Post-laboral (21:00-23:00): 2200K/40%. Noche profunda (23:00+): 2000K/20%.
-# Entity IDs: light.ventilador_de_techo_despacho_main_light, light.innr_rb_272_t
-# =============================================================================
-- id: '1749052800001'
-  alias: 'Circadiana: Luz despacho'
-  description: 'Ajusta temperatura de color y brillo. Horario laboral (08-21): 100% brillo. Noche: 2200K/40%. Madrugada: 2000K/20%. Luces: despacho + innr RB 272 T.'
-  triggers:
-  - minutes: /15
-    trigger: time_pattern
-  conditions:
-  - condition: or
-    conditions:
-    - condition: state
-      entity_id: light.ventilador_de_techo_despacho_main_light
-      state: 'on'
-    - condition: state
-      entity_id: light.innr_rb_272_t
-      state: 'on'
-  actions:
-  - choose:
-    - conditions:
-      - condition: time
-        before: 06:00:00
-      sequence:
-      - if:
-        - condition: state
-          entity_id: light.ventilador_de_techo_despacho_main_light
-          state: 'on'
-        then:
-        - action: light.turn_off
-          target:
-            entity_id: light.ventilador_de_techo_despacho_main_light
-          data: {}
-      - if:
-        - condition: state
-          entity_id: light.innr_rb_272_t
-          state: 'on'
-        then:
-        - action: light.turn_off
-          target:
-            entity_id: light.innr_rb_272_t
-          data: {}
-    - conditions:
-      - condition: time
-        after: 06:00:00
-        before: 08:00:00
-      sequence:
-      - action: script.apply_circadian
-        data:
-          brightness: 80
-          color_temp: 3000
-    - conditions:
-      - condition: time
-        after: 08:00:00
-        before: '12:00:00'
-      sequence:
-      - action: script.apply_circadian
-        data:
-          brightness: 100
-          color_temp: 4500
-    - conditions:
-      - condition: time
-        after: '12:00:00'
-        before: '17:00:00'
-      sequence:
-      - action: script.apply_circadian
-        data:
-          brightness: 100
-          color_temp: 4000
-    - conditions:
-      - condition: time
-        after: '17:00:00'
-        before: '19:00:00'
-      sequence:
-      - action: script.apply_circadian
-        data:
-          brightness: 100
-          color_temp: 3500
-    - conditions:
-      - condition: time
-        after: '19:00:00'
-        before: '21:00:00'
-      sequence:
-      - action: script.apply_circadian
-        data:
-          brightness: 100
-          color_temp: 3000
-    - conditions:
-      - condition: time
-        after: '21:00:00'
-        before: '23:00:00'
-      sequence:
-      - action: script.apply_circadian
-        data:
-          brightness: 40
-          color_temp: 2200
-    - conditions:
-      - condition: time
-        after: '23:00:00'
-      sequence:
-      - action: script.apply_circadian
-        data:
-          brightness: 20
-          color_temp: 2000
-  mode: single
-  initial_state: off
+
 
 # =============================================================================
 # CIRCADIANA: VENTILADOR DESPACHO (TEMPERATURA)
@@ -162,7 +53,7 @@
     - conditions:
       - condition: numeric_state
         entity_id: sensor.meter_pro_co2_9540_temperatura
-        above: 29
+        above: 29.5
       sequence:
       - action: fan.set_percentage
         target:
@@ -172,7 +63,7 @@
     - conditions:
       - condition: numeric_state
         entity_id: sensor.meter_pro_co2_9540_temperatura
-        above: 27
+        above: 28
         below: 30
       sequence:
       - action: fan.set_percentage
@@ -183,7 +74,7 @@
     - conditions:
       - condition: numeric_state
         entity_id: sensor.meter_pro_co2_9540_temperatura
-        above: 25
+        above: 26
         below: 28
       sequence:
       - action: fan.set_percentage
@@ -194,7 +85,7 @@
     - conditions:
       - condition: numeric_state
         entity_id: sensor.meter_pro_co2_9540_temperatura
-        above: 23
+        above: 24
         below: 26
       sequence:
       - action: fan.set_percentage
@@ -625,6 +516,8 @@
   - condition: state
     entity_id: input_select.lavadora_estado
     state: 'terminado_pendiente_tendido'
+  - condition: template
+    value_template: "{{ now().hour >= 8 and now().hour < 23 }}"
   actions:
   - action: notify.mobile_app_alejandros_iphone
     data:
@@ -1131,11 +1024,11 @@
   - trigger: state
     entity_id: sensor.meter_pro_co2_9540_temperatura
   - trigger: state
-    entity_id: sensor.indoor_outdoor_meter_1c24_temperatura
+    entity_id: sensor.terraza_indoor_outdoor_meter_1c24_temperature
   actions:
   - variables:
       indoor: "{{ states('sensor.meter_pro_co2_9540_temperatura') }}"
-      outdoor: "{{ states('sensor.indoor_outdoor_meter_1c24_temperatura') }}"
+      outdoor: "{{ states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') }}"
       cur: >-
         {% set s = states('input_select.ventilation_state') %}
         {% if s in ['normal','ventilation_recommended','close_windows'] %}{{ s }}
@@ -1169,14 +1062,14 @@
         - condition: template
           value_template: "{{ target == 'ventilation_recommended' }}"
         sequence:
-        - action: notify.send_message
+        - action: notify.mobile_app_alejandros_iphone
           data:
             title: "🌬️ Ventilación"
             message: "Abre las ventanas — está más fresco fuera que dentro."
-          target:
-            entity_id:
-              - notify.mobile_app_alejandros_iphone
-              - notify.mobile_app_miriam_iphone
+        - action: notify.mobile_app_miriam_iphone
+          data:
+            title: "🌬️ Ventilación"
+            message: "Abre las ventanas — está más fresco fuera que dentro."
         - action: persistent_notification.create
           data:
             title: "🌬️ Ventilación"
@@ -1186,14 +1079,14 @@
         - condition: template
           value_template: "{{ target == 'close_windows' }}"
         sequence:
-        - action: notify.send_message
+        - action: notify.mobile_app_alejandros_iphone
           data:
             title: "🌬️ Ventilación"
             message: "Cierra las ventanas — está más caliente fuera que dentro."
-          target:
-            entity_id:
-              - notify.mobile_app_alejandros_iphone
-              - notify.mobile_app_miriam_iphone
+        - action: notify.mobile_app_miriam_iphone
+          data:
+            title: "🌬️ Ventilación"
+            message: "Cierra las ventanas — está más caliente fuera que dentro."
         - action: persistent_notification.create
           data:
             title: "🌬️ Ventilación"
@@ -1222,6 +1115,14 @@
         {% set s = states('input_select.air_quality_state') %}
         {% if s in ['normal', 'bad'] %}{{ s }}{% else %}normal{% endif %}
       co2bad: "{{ co2 in ['unavailable', 'unknown', 'none'] }}"
+      epoca: "{{ states('input_select.modo_epoca') }}"
+      terraza_temp: "{{ states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') | float(-999) }}"
+      # En invierno no recomendamos ventilar si la terraza está muy fría (< 15 °C).
+      puede_ventilar: >-
+        {% if epoca == 'verano' %}true
+        {% elif epoca == 'invierno' and terraza_temp > -999 and terraza_temp > 15 %}true
+        {% else %}false
+        {% endif %}
       target: >-
         {% if co2bad %}{{ cur }}
         {% elif (co2 | float(-999)) > 1000 and cur == 'normal' %}bad
@@ -1241,26 +1142,47 @@
         - condition: template
           value_template: "{{ target == 'bad' }}"
         sequence:
-        # notify.send_message solo acepta message y title (verificado en GET /api/services);
-        # pasarle `data` con `tag` falla en ejecución con "not a valid option at 'data'".
-        # Los servicios notify.mobile_app_* sí aceptan data.data.tag.
-        - action: notify.mobile_app_alejandros_iphone
-          data:
-            title: "🌬️ Calidad del aire"
-            message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
-            data:
-              tag: air_quality_bad
-        - action: notify.mobile_app_miriam_iphone
-          data:
-            title: "🌬️ Calidad del aire"
-            message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
-            data:
-              tag: air_quality_bad
-        - action: persistent_notification.create
-          data:
-            title: "🌬️ Calidad del aire"
-            message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
-            notification_id: air_quality_bad
+        - choose:
+          - conditions:
+            - condition: template
+              value_template: "{{ puede_ventilar }}"
+            sequence:
+            # notify.send_message solo acepta message y title (verificado en GET /api/services);
+            # pasarle `data` con `tag` falla en ejecución con "not a valid option at 'data'".
+            # Los servicios notify.mobile_app_* sí aceptan data.data.tag.
+            - action: notify.mobile_app_alejandros_iphone
+              data:
+                title: "🌬️ Calidad del aire"
+                message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
+                data:
+                  tag: air_quality_bad
+            - action: notify.mobile_app_miriam_iphone
+              data:
+                title: "🌬️ Calidad del aire"
+                message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
+                data:
+                  tag: air_quality_bad
+            - action: persistent_notification.create
+              data:
+                title: "🌬️ Calidad del aire"
+                message: "La concentración de CO₂ es alta. Abre las ventanas para ventilar."
+                notification_id: air_quality_bad
+          - conditions:
+            - condition: template
+              value_template: "{{ not puede_ventilar }}"
+            sequence:
+            - action: notify.mobile_app_alejandros_iphone
+              data:
+                title: "🌬️ Calidad del aire"
+                message: "La concentración de CO₂ es alta, pero hace mucho frío afuera ({{ terraza_temp }} °C). No se recomienda ventilar."
+                data:
+                  tag: air_quality_bad_frio
+            - action: notify.mobile_app_miriam_iphone
+              data:
+                title: "🌬️ Calidad del aire"
+                message: "La concentración de CO₂ es alta, pero hace mucho frío afuera ({{ terraza_temp }} °C). No se recomienda ventilar."
+                data:
+                  tag: air_quality_bad_frio
       - conditions:
         - condition: template
           value_template: "{{ target == 'normal' }}"
@@ -1347,26 +1269,26 @@
   - condition: template
     value_template: >
       {{ states('sensor.meter_pro_co2_9540_temperatura') not in ['unavailable', 'unknown', 'none']
-         and states('sensor.indoor_outdoor_meter_1c24_temperatura') not in ['unavailable', 'unknown', 'none'] }}
+         and states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') not in ['unavailable', 'unknown', 'none'] }}
   - condition: numeric_state
     entity_id: sensor.meter_pro_co2_9540_temperatura
     above: 24
   - condition: template
     value_template: >
-      {{ states('sensor.indoor_outdoor_meter_1c24_temperatura') | float(-999)
+      {{ states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') | float(-999)
          < states('sensor.meter_pro_co2_9540_temperatura') | float(-999) }}
   actions:
   - variables:
-      outdoor_temp: "{{ states('sensor.indoor_outdoor_meter_1c24_temperatura') | int }}"
+      outdoor_temp: "{{ states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') | int }}"
       indoor_temp: "{{ states('sensor.meter_pro_co2_9540_temperatura') | int }}"
-  - action: notify.send_message
+  - action: notify.mobile_app_alejandros_iphone
     data:
       title: "🌙 Ventilación nocturna"
       message: "Abre las ventanas. Fuera: {{ outdoor_temp }}°C, Dentro: {{ indoor_temp }}°C — está más fresco fuera y es buena hora para ventilar la casa."
-    target:
-      entity_id:
-        - notify.mobile_app_alejandros_iphone
-        - notify.mobile_app_miriam_iphone
+  - action: notify.mobile_app_miriam_iphone
+    data:
+      title: "🌙 Ventilación nocturna"
+      message: "Abre las ventanas. Fuera: {{ outdoor_temp }}°C, Dentro: {{ indoor_temp }}°C — está más fresco fuera y es buena hora para ventilar la casa."
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "🌙 Ventilación nocturna"
@@ -1462,23 +1384,23 @@
   - condition: template
     value_template: >
       {{ states('sensor.meter_pro_co2_9540_temperatura') not in ['unavailable', 'unknown', 'none']
-         and states('sensor.indoor_outdoor_meter_1c24_temperatura') not in ['unavailable', 'unknown', 'none'] }}
+         and states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') not in ['unavailable', 'unknown', 'none'] }}
   - condition: template
     value_template: >
-      {{ states('sensor.indoor_outdoor_meter_1c24_temperatura') | float(-999)
+      {{ states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') | float(-999)
          >= states('sensor.meter_pro_co2_9540_temperatura') | float(-999) }}
   actions:
   - variables:
-      outdoor_temp: "{{ states('sensor.indoor_outdoor_meter_1c24_temperatura') | int }}"
+      outdoor_temp: "{{ states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') | int }}"
       indoor_temp: "{{ states('sensor.meter_pro_co2_9540_temperatura') | int }}"
-  - action: notify.send_message
+  - action: notify.mobile_app_alejandros_iphone
     data:
       title: "☀️ Cierre matutino"
       message: "Cierra las ventanas. Fuera: {{ outdoor_temp }}°C, Dentro: {{ indoor_temp }}°C — ya está más caliente fuera. Es hora de mantener el fresco."
-    target:
-      entity_id:
-        - notify.mobile_app_alejandros_iphone
-        - notify.mobile_app_miriam_iphone
+  - action: notify.mobile_app_miriam_iphone
+    data:
+      title: "☀️ Cierre matutino"
+      message: "Cierra las ventanas. Fuera: {{ outdoor_temp }}°C, Dentro: {{ indoor_temp }}°C — ya está más caliente fuera. Es hora de mantener el fresco."
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "☀️ Cierre matutino"
@@ -1513,5 +1435,85 @@
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.ventanas_abiertas
+  mode: single
+
+# =============================================================================
+# ADAPTIVE LIGHTING: Activar/desactivar desde el dashboard
+# Sincroniza input_boolean.adaptive_lighting_activo con switch.adaptive_lighting_general
+# para que se pueda encender/apagar Adaptive Lighting fácilmente desde una tarjeta
+# de interruptor en el dashboard.
+# =============================================================================
+- id: 'adaptive_lighting_sync_001'
+  alias: 'Adaptive Lighting: Sincronizar maestro'
+  description: >
+    Cuando se cambia input_boolean.adaptive_lighting_activo desde el dashboard,
+    enciende o apaga switch.adaptive_lighting_general para activar/desactivar
+    Adaptive Lighting en todas las luces.
+  triggers:
+  - trigger: state
+    entity_id: input_boolean.adaptive_lighting_activo
+  - trigger: homeassistant
+    event: start
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: input_boolean.adaptive_lighting_activo
+        state: 'on'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.adaptive_lighting_general
+    - conditions:
+      - condition: state
+        entity_id: input_boolean.adaptive_lighting_activo
+        state: 'off'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.adaptive_lighting_general
+  mode: single
+
+# =============================================================================
+# RESUMEN MATUTINO
+# A las 08:00 notifica: precio actual de la luz (PVPC), estado de la lavadora,
+# temperatura interior y exterior.
+# =============================================================================
+- id: 'resumen_matutino_001'
+  alias: 'Resumen matutino'
+  description: >
+    A las 08:00 envía un resumen con el precio actual de la luz, el estado de
+    la lavadora y las temperaturas interior y exterior.
+  triggers:
+  - trigger: time
+    at: '08:00:00'
+  actions:
+  - variables:
+      precio_luz: "{{ states('sensor.esios_current_price') }}"
+      periodo_luz: "{{ states('sensor.esios_current_period') }}"
+      estado_lavadora: "{{ states('input_select.lavadora_estado') }}"
+      temp_interior: "{{ states('sensor.meter_pro_co2_9540_temperatura') }}"
+      temp_exterior: "{{ states('sensor.terraza_indoor_outdoor_meter_1c24_temperature') }}"
+      co2: "{{ states('sensor.meter_pro_co2_9540_dioxido_de_carbono') }}"
+  - action: notify.mobile_app_alejandros_iphone
+    data:
+      title: "☀️ Buenos días"
+      message: >
+        Precio luz: {{ precio_luz }} €/kWh ({{ periodo_luz }}).
+        Lavadora: {{ estado_lavadora }}.
+        Interior: {{ temp_interior }}°C / Exterior: {{ temp_exterior }}°C.
+        CO₂: {{ co2 }} ppm.
+      data:
+        tag: resumen_matutino
+  - action: notify.mobile_app_miriam_iphone
+    data:
+      title: "☀️ Buenos días"
+      message: >
+        Precio luz: {{ precio_luz }} €/kWh ({{ periodo_luz }}).
+        Lavadora: {{ estado_lavadora }}.
+        Interior: {{ temp_interior }}°C / Exterior: {{ temp_exterior }}°C.
+        CO₂: {{ co2 }} ppm.
+      data:
+        tag: resumen_matutino
   mode: single
 
