@@ -61,7 +61,6 @@
                 {
                   "type": "tile",
                   "entity": "switch.sonoff_s60zbtpf",
-                  "icon": "",
                   "vertical": false,
                   "features": [
                     {
@@ -71,63 +70,58 @@
                   "features_position": "bottom"
                 },
                 {
-                  "type": "horizontal-stack",
-                  "cards": [
-                    {
-                      "type": "custom:button-card",
-                      "entity": "input_select.lavavajillas_estado",
-                      "name": "Lavavajillas",
-                      "icon": "mdi:dishwasher",
-                      "show_name": true,
-                      "show_icon": true,
-                      "show_state": true,
-                      "layout": "vertical",
-                      "styles": {
-                        "card": [
-                          {
-                            "padding": "10px"
-                          },
-                          {
-                            "border-radius": "12px"
-                          },
-                          {
-                            "height": "119px"
-                          },
-                          {
-                            "box-shadow": "0 2px 8px rgba(0,0,0,0.1)"
-                          }
-                        ],
-                        "icon": [
-                          {
-                            "font-size": "44px"
-                          },
-                          {
-                            "color": "[[[\n  const estado = states['input_select.lavavajillas_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_abrir') return '#ff9800';\n  if (estado === 'abierto') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
-                          }
-                        ],
-                        "name": [
-                          {
-                            "color": "#333"
-                          },
-                          {
-                            "font-weight": "bold"
-                          },
-                          {
-                            "font-size": "17px"
-                          }
-                        ],
-                        "state": [
-                          {
-                            "font-size": "15px"
-                          },
-                          {
-                            "color": "[[[\n  const estado = states['input_select.lavavajillas_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_abrir') return '#ff9800';\n  if (estado === 'abierto') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
-                          }
-                        ]
+                  "type": "custom:button-card",
+                  "entity": "input_select.lavavajillas_estado",
+                  "name": "Lavavajillas",
+                  "icon": "mdi:dishwasher",
+                  "show_name": true,
+                  "show_icon": true,
+                  "show_state": true,
+                  "layout": "vertical",
+                  "styles": {
+                    "card": [
+                      {
+                        "padding": "10px"
                       },
-                      "state_display": "[[[\n  const est = states['input_select.lavavajillas_estado'].state;\n  const L = {\"inactivo\": \"Inactivo\", \"lavando\": \"Lavando\", \"esperando_hora_barata\": \"Esperando hora barata\", \"terminado_pendiente_abrir\": \"Pendiente de abrir\", \"abierto\": \"Abierto\"};\n  const M = {\"hora_mas_barata\": \"Hora mas barata\", \"listo_por_la_manana\": \"Listo temprano\", \"manana_00_12\": \"Manana 00-12\", \"tarde_12_24\": \"Tarde 12-24\", \"ahora\": \"Ahora\", \"solo_manual\": \"Solo manual\"};\n  let txt = L[est] || est;\n  if (est === 'esperando_hora_barata') {\n    const modo = (states['input_select.lavavajillas_modo'] || {}).state;\n    const t = (states['sensor.lavavajillas_inicio_objetivo'] || {}).state;\n    let hh = null;\n    if (t && ['unknown','unavailable','none',''].indexOf(t) === -1) {\n      const d = new Date(t);\n      if (!isNaN(d.getTime())) hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);\n    }\n    txt += '\\u00b7 ' + (M[modo] || modo) + (hh ? ' (' + hh + ')' : ' (sin hora)');\n  }\n  return txt;\n]]]"
-                    }
-                  ],
+                      {
+                        "border-radius": "12px"
+                      },
+                      {
+                        "height": "119px"
+                      },
+                      {
+                        "box-shadow": "0 2px 8px rgba(0,0,0,0.1)"
+                      }
+                    ],
+                    "icon": [
+                      {
+                        "font-size": "44px"
+                      },
+                      {
+                        "color": "[[[\n  const estado = states['input_select.lavavajillas_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_abrir') return '#ff9800';\n  if (estado === 'abierto') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
+                      }
+                    ],
+                    "name": [
+                      {
+                        "color": "#333"
+                      },
+                      {
+                        "font-weight": "bold"
+                      },
+                      {
+                        "font-size": "17px"
+                      }
+                    ],
+                    "state": [
+                      {
+                        "font-size": "15px"
+                      },
+                      {
+                        "color": "[[[\n  const estado = states['input_select.lavavajillas_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_abrir') return '#ff9800';\n  if (estado === 'abierto') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
+                      }
+                    ]
+                  },
+                  "state_display": "[[[\n  const est = states['input_select.lavavajillas_estado'].state;\n  const L = {\"inactivo\": \"Inactivo\", \"lavando\": \"Lavando\", \"esperando_hora_barata\": \"Esperando hora barata\", \"terminado_pendiente_abrir\": \"Pendiente de abrir\", \"abierto\": \"Abierto\"};\n  const M = {\"hora_mas_barata\": \"Hora mas barata\", \"listo_por_la_manana\": \"Listo temprano\", \"manana_00_12\": \"Manana 00-12\", \"tarde_12_24\": \"Tarde 12-24\", \"ahora\": \"Ahora\", \"solo_manual\": \"Solo manual\"};\n  let txt = L[est] || est;\n  if (est === 'esperando_hora_barata') {\n    const modo = (states['input_select.lavavajillas_modo'] || {}).state;\n    const t = (states['sensor.lavavajillas_inicio_objetivo'] || {}).state;\n    let hh = null;\n    if (t && ['unknown','unavailable','none',''].indexOf(t) === -1) {\n      const d = new Date(t);\n      if (!isNaN(d.getTime())) hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);\n    }\n    txt += '\\u00b7 ' + (M[modo] || modo) + (hh ? ' (' + hh + ')' : ' (sin hora)');\n  }\n  return txt;\n]]]",
                   "grid_options": {
                     "columns": 6
                   }
@@ -196,77 +190,72 @@
                   "features_position": "bottom"
                 },
                 {
-                  "type": "horizontal-stack",
-                  "cards": [
-                    {
-                      "type": "custom:button-card",
-                      "entity": "input_select.lavadora_estado",
-                      "name": "Lavadora",
-                      "icon": "mdi:washing-machine",
-                      "show_name": true,
-                      "show_icon": true,
-                      "show_state": true,
-                      "layout": "vertical",
-                      "styles": {
-                        "card": [
-                          {
-                            "padding": "10px"
-                          },
-                          {
-                            "border-radius": "12px"
-                          },
-                          {
-                            "height": "119px"
-                          },
-                          {
-                            "box-shadow": "0 2px 8px rgba(0,0,0,0.1)"
-                          }
-                        ],
-                        "icon": [
-                          {
-                            "font-size": "44px"
-                          },
-                          {
-                            "color": "[[[\n  const estado = states['input_select.lavadora_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_tendido') return '#ff9800';\n  if (estado === 'tendido') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
-                          }
-                        ],
-                        "name": [
-                          {
-                            "color": "#333"
-                          },
-                          {
-                            "font-weight": "bold"
-                          },
-                          {
-                            "font-size": "17px"
-                          }
-                        ],
-                        "state": [
-                          {
-                            "font-size": "15px"
-                          },
-                          {
-                            "color": "[[[\n  const estado = states['input_select.lavadora_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_tendido') return '#ff9800';\n  if (estado === 'tendido') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
-                          }
-                        ]
+                  "type": "custom:button-card",
+                  "entity": "input_select.lavadora_estado",
+                  "name": "Lavadora",
+                  "icon": "mdi:washing-machine",
+                  "show_name": true,
+                  "show_icon": true,
+                  "show_state": true,
+                  "layout": "vertical",
+                  "styles": {
+                    "card": [
+                      {
+                        "padding": "10px"
                       },
-                      "custom_state_definitions": {
-                        "lavando": {
-                          "icon_color": "#1976d2"
-                        },
-                        "terminado_pendiente_tendido": {
-                          "icon_color": "#ff9800"
-                        },
-                        "tendido": {
-                          "icon_color": "#4caf50"
-                        },
-                        "esperando_hora_barata": {
-                          "icon_color": "#7e57c2"
-                        }
+                      {
+                        "border-radius": "12px"
                       },
-                      "state_display": "[[[\n  const est = states['input_select.lavadora_estado'].state;\n  const L = {\"inactivo\": \"Inactivo\", \"lavando\": \"Lavando\", \"esperando_hora_barata\": \"Esperando hora barata\", \"terminado_pendiente_tendido\": \"Pendiente de tender\", \"tendido\": \"Tendido\"};\n  const M = {\"hora_mas_barata\": \"Hora mas barata\", \"listo_por_la_manana\": \"Listo temprano\", \"manana_00_12\": \"Manana 00-12\", \"tarde_12_24\": \"Tarde 12-24\", \"ahora\": \"Ahora\", \"solo_manual\": \"Solo manual\"};\n  let txt = L[est] || est;\n  if (est === 'esperando_hora_barata') {\n    const modo = (states['input_select.lavadora_modo'] || {}).state;\n    const t = (states['sensor.lavadora_inicio_objetivo'] || {}).state;\n    let hh = null;\n    if (t && ['unknown','unavailable','none',''].indexOf(t) === -1) {\n      const d = new Date(t);\n      if (!isNaN(d.getTime())) hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);\n    }\n    txt += '\\u00b7 ' + (M[modo] || modo) + (hh ? ' (' + hh + ')' : ' (sin hora)');\n  }\n  return txt;\n]]]"
+                      {
+                        "height": "119px"
+                      },
+                      {
+                        "box-shadow": "0 2px 8px rgba(0,0,0,0.1)"
+                      }
+                    ],
+                    "icon": [
+                      {
+                        "font-size": "44px"
+                      },
+                      {
+                        "color": "[[[\n  const estado = states['input_select.lavadora_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_tendido') return '#ff9800';\n  if (estado === 'tendido') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
+                      }
+                    ],
+                    "name": [
+                      {
+                        "color": "#333"
+                      },
+                      {
+                        "font-weight": "bold"
+                      },
+                      {
+                        "font-size": "17px"
+                      }
+                    ],
+                    "state": [
+                      {
+                        "font-size": "15px"
+                      },
+                      {
+                        "color": "[[[\n  const estado = states['input_select.lavadora_estado'].state;\n  if (estado === 'inactivo') return '#9e9e9e';\n  if (estado === 'lavando') return '#1976d2';\n  if (estado === 'esperando_hora_barata') return '#7e57c2';\n  if (estado === 'terminado_pendiente_tendido') return '#ff9800';\n  if (estado === 'tendido') return '#4caf50';\n  return '#9e9e9e';\n]]]\n"
+                      }
+                    ]
+                  },
+                  "custom_state_definitions": {
+                    "lavando": {
+                      "icon_color": "#1976d2"
+                    },
+                    "terminado_pendiente_tendido": {
+                      "icon_color": "#ff9800"
+                    },
+                    "tendido": {
+                      "icon_color": "#4caf50"
+                    },
+                    "esperando_hora_barata": {
+                      "icon_color": "#7e57c2"
                     }
-                  ],
+                  },
+                  "state_display": "[[[\n  const est = states['input_select.lavadora_estado'].state;\n  const L = {\"inactivo\": \"Inactivo\", \"lavando\": \"Lavando\", \"esperando_hora_barata\": \"Esperando hora barata\", \"terminado_pendiente_tendido\": \"Pendiente de tender\", \"tendido\": \"Tendido\"};\n  const M = {\"hora_mas_barata\": \"Hora mas barata\", \"listo_por_la_manana\": \"Listo temprano\", \"manana_00_12\": \"Manana 00-12\", \"tarde_12_24\": \"Tarde 12-24\", \"ahora\": \"Ahora\", \"solo_manual\": \"Solo manual\"};\n  let txt = L[est] || est;\n  if (est === 'esperando_hora_barata') {\n    const modo = (states['input_select.lavadora_modo'] || {}).state;\n    const t = (states['sensor.lavadora_inicio_objetivo'] || {}).state;\n    let hh = null;\n    if (t && ['unknown','unavailable','none',''].indexOf(t) === -1) {\n      const d = new Date(t);\n      if (!isNaN(d.getTime())) hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);\n    }\n    txt += '\\u00b7 ' + (M[modo] || modo) + (hh ? ' (' + hh + ')' : ' (sin hora)');\n  }\n  return txt;\n]]]",
                   "grid_options": {
                     "columns": 6
                   }
@@ -334,22 +323,10 @@
                   "features": [
                     {
                       "type": "light-brightness"
-                    }
-                  ]
-                },
-                {
-                  "type": "tile",
-                  "entity": "fan.ventilador_de_techo_despacho_main_fan",
-                  "features": [
+                    },
                     {
-                      "type": "fan-speed"
-                    }
-                  ]
-                },
-                {
-                  "type": "tile",
-                  "entity": "light.ventilador_de_techo_despacho_main_light",
-                  "features": [
+                      "type": "light-color-temp"
+                    },
                     {
                       "type": "light-color-favorites"
                     }
@@ -360,7 +337,13 @@
                   "entity": "fan.ventilador_de_techo_despacho_main_fan",
                   "features": [
                     {
+                      "type": "fan-speed"
+                    },
+                    {
                       "type": "fan-direction"
+                    },
+                    {
+                      "type": "fan-oscillate"
                     }
                   ]
                 }
@@ -382,27 +365,18 @@
                   "vertical": false,
                   "features": [
                     {
+                      "type": "light-brightness"
+                    },
+                    {
                       "type": "light-color-temp"
-                    }
-                  ],
-                  "features_position": "bottom"
-                },
-                {
-                  "type": "tile",
-                  "entity": "light.innr_rb_272_t",
-                  "name": "Luz principal",
-                  "show_entity_picture": false,
-                  "hide_state": false,
-                  "vertical": false,
-                  "features": [
+                    },
                     {
                       "type": "light-color-favorites"
                     }
                   ],
                   "features_position": "bottom"
                 }
-              ],
-              "column_span": 1
+              ]
             },
             {
               "type": "grid",
@@ -410,21 +384,41 @@
                 {
                   "type": "heading",
                   "heading_style": "title",
-                  "heading": "SalÃ³n",
+                  "heading": "Salón",
                   "icon": "mdi:sofa"
                 },
                 {
                   "type": "tile",
                   "entity": "light.salon_sofa_tira_hue",
+                  "vertical": false,
                   "features": [
                     {
                       "type": "light-brightness"
+                    },
+                    {
+                      "type": "light-color"
+                    },
+                    {
+                      "type": "light-effect"
                     }
-                  ]
+                  ],
+                  "features_position": "bottom"
                 },
                 {
                   "type": "tile",
-                  "entity": "media_player.tcl_c6k_2"
+                  "entity": "media_player.tcl_c6k_2",
+                  "features": [
+                    {
+                      "type": "media-player-playback"
+                    },
+                    {
+                      "type": "media-player-volume-buttons",
+                      "step": 5
+                    },
+                    {
+                      "type": "media-player-volume-slider"
+                    }
+                  ]
                 }
               ]
             }
@@ -439,7 +433,6 @@
           "max_columns": 4,
           "title": "Overview",
           "icon": "mdi:monitor-dashboard",
-          "cards": [],
           "badges": [
             {
               "type": "entity",
@@ -451,6 +444,17 @@
             {
               "type": "entity",
               "entity": "sensor.indoor_outdoor_meter_1c24_humedad"
+            },
+            {
+              "type": "entity",
+              "show_name": false,
+              "show_state": false,
+              "show_icon": true,
+              "entity": "input_boolean.adaptive_lighting_activo",
+              "show_entity_picture": false,
+              "tap_action": {
+                "action": "toggle"
+              }
             }
           ]
         }
