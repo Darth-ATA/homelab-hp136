@@ -38,30 +38,31 @@ The `automations.yaml` includes an automation that:
 - Sends a notification asking if you want to turn it on
 - Waits for response and acts accordingly
 
-### Circadian Lighting - Office Ceiling Fan Light
+### Adaptive Lighting - Office Fan Light, Living Room Sofa Strip, Guest Bedroom Bulb
 
-Controlled by the **`hass-circadian_lighting`** component (claytonjn, v2.1.7), installed via HA's native Marketplace.
+Controlled by the **`adaptive_lighting`** custom component (basnijholt, v1.35.1), installed via HACS/Marketplace. It replaces the old `circadian_lighting` integration (removed from `configuration.yaml`; it was logging `Platform error: switch - Integration 'circadian_lighting' not found` on every boot).
 
-Adjusts color temperature and brightness of the FanLamp Pro ceiling fan light (`light.ventilador_de_techo_despacho_main_light`) and `light.innr_rb_272_t` following the sun's position during the day, instead of hardcoded time slots.
+One instance, `General` (`switch.adaptive_lighting_general`), controls:
 
-Configuration in `configuration.yaml`:
+- `light.ventilador_de_techo_despacho_main_light` (FanLamp Pro ceiling fan light, BLE)
+- `light.salon_sofa_tira_hue` (Hue LED strip under the sofa, ZHA)
+- `light.innr_rb_272_t` (innr RB 272 T bulb, guest bedroom, ZHA)
 
-```yaml
-circadian_lighting:
+Settings (UI-managed, stored in `.storage/core.config_entries`, not in this repo):
 
-switch:
-  - platform: circadian_lighting
-    name: "Circadian Lighting - Despacho"
-    lights_ct:
-      - light.ventilador_de_techo_despacho_main_light
-      - light.innr_rb_272_t
-```
+| Option | Value | Why |
+|---|---|---|
+| `min_color_temp` / `max_color_temp` | 2500K / 5500K | Warm evening, cool midday (all three lights cover this range: fan light and innr 2000–6535K, Hue strip 1000–20000K) |
+| `min_brightness` / `max_brightness` | 10% / 100% | Keeps night brightness low without leaving the room unusable |
+| `color_temp_mode` | `tanh` (light 3600s, dark 900s) | 5500K from ~1h after sunrise to ~1h before sunset; 2500K from ~15min after sunset |
+| `brightness_mode` | `tanh` (light 3600s, dark 900s) | Starts dimming 1h before sunset and reaches the floor ~15min after sunset |
+| `sleep_brightness` / `sleep_color_temp` | 5% / 1000K | Sleep mode (clamped to each light's minimum) |
+| `transition` / `interval` | 45s / 90s | Smooth changes every 90 seconds |
+| `take_over_control` | `true`, `pause_all` | Manual changes from HA pause adaptation for that light |
+| `skip_redundant_commands` | `true` | Avoids needless BLE writes to the fan light |
+| `sunrise_time` / `sunset_time` | None | Follows real sunrise/sunset (Madrid) with 0 offset |
 
-The `name` is kept in Spanish because it appears in the HA UI for household members; repo code and docs stay in English.
-
-Control entity: `switch.circadian_lighting_circadian_lighting_despacho` (turn on/off from Settings → Devices & Services → Entities).
-
-The original automation `Circadiana: Luz despacho` is **disabled** (`initial_state: off`) as a fallback to revert if needed.
+Control entities: `input_boolean.adaptive_lighting_activo` (dashboard toggle) is synced to `switch.adaptive_lighting_general` by the automation `Adaptive Lighting: Sincronizar maestro`. Per-instance switches: `switch.adaptive_lighting_general_adapt_color`, `switch.adaptive_lighting_general_adapt_brightness`, `switch.adaptive_lighting_general_sleep_mode`.
 
 ### Circadian Fan Speed - Office Ceiling Fan
 
