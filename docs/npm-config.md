@@ -18,14 +18,14 @@ All services are accessible via `https://<service>.hp136.duckdns.org`
 | agh | agh.hp136.duckdns.org | 10.10.10.2 | 80 | AdGuard Home |
 | arcane | arcane.hp136.duckdns.org | 10.10.10.142 | 3552 | Arcane |
 | bazarr | bazarr.hp136.duckdns.org | 10.10.10.142 | 6767 | Bazarr (subtitles) |
-| deluge | deluge.hp136.duckdns.org | 10.10.10.142 | 8112 | Deluge (torrent client) |
 | frigate | frigate.hp136.duckdns.org | 10.10.10.142 | 5000 | Frigate (NVR) |
 | ha | ha.hp136.duckdns.org | 10.10.10.100 | 8123 | Home Assistant (websockets enabled) |
-| jelly | jelly.hp136.duckdns.org | 10.10.10.142 | 8096 | Jellyfin |
+| jelly | jelly.hp136.duckdns.org | 10.10.10.145 | 8096 | Jellyfin |
 | lidarr | lidarr.hp136.duckdns.org | 10.10.10.142 | 8686 | Lidarr (music) |
+| music | music.hp136.duckdns.org | 10.10.10.142 | 4533 | Navidrome |
 | npm | npm.hp136.duckdns.org | 10.10.10.142 | 81 | Nginx Proxy Manager |
 | prowlarr | prowlarr.hp136.duckdns.org | 10.10.10.142 | 9696 | Prowlarr |
-| qbit | qbit.hp136.duckdns.org | 10.10.10.142 | 8081 | qBittorrent |
+| qbit | qbit.hp136.duckdns.org | 10.10.10.142 | 8090 | qBittorrent |
 | rad | rad.hp136.duckdns.org | 10.10.10.142 | 7878 | Radarr |
 | son | son.hp136.duckdns.org | 10.10.10.142 | 8989 | Sonarr |
 | vw | vw.hp136.duckdns.org | 10.10.10.144 | 8000 | Vaultwarden (websockets enabled) |
