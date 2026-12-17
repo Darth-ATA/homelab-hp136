@@ -215,3 +215,18 @@ resource "null_resource" "bazarr_minimum_score" {
     command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- sh -c \"sed -i \\\"s/^  minimum_score: [0-9]*/  minimum_score: 60/\\\" /root/docker/bazarr/config/config/config.yaml && docker restart bazarr\"'"
   }
 }
+
+# Bazarr: point the Sonarr/Radarr API clients at the Docker LXC address (10.10.10.142)
+# The config kept the pre-renumbering address (192.168.1.142), so every connection timed out
+# and Bazarr never synced series/movies or searched subtitles.
+# The Bazarr container must be restarted after config change
+resource "null_resource" "bazarr_api_ip" {
+  triggers = {
+    container_id = 101
+    setting      = "sonarr/radarr ip = 10.10.10.142"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- sh -c \"sed -i \\\"s/^  ip: 192.168.1.142/  ip: 10.10.10.142/\\\" /root/docker/bazarr/config/config/config.yaml && docker restart bazarr\"'"
+  }
+}
