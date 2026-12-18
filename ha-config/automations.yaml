@@ -389,20 +389,20 @@
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "🫧 Lavadora"
-      message: "Llegó la hora objetivo ({{ states('sensor.lavadora_inicio_objetivo') | as_datetime | as_local | timestamp_custom('%H:%M', true) }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
+      message: "Llegó la hora objetivo ({{ (states('sensor.lavadora_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M') }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
       data:
         tag: lavadora_hora_objetivo
   - action: notify.mobile_app_miriam_iphone
     data:
       title: "🫧 Lavadora"
-      message: "Llegó la hora objetivo ({{ states('sensor.lavadora_inicio_objetivo') | as_datetime | as_local | timestamp_custom('%H:%M', true) }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
+      message: "Llegó la hora objetivo ({{ (states('sensor.lavadora_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M') }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
       data:
         tag: lavadora_hora_objetivo
   - action: persistent_notification.create
     data:
       notification_id: lavadora_hora_objetivo
       title: "🫧 Lavadora"
-      message: "Llegó la hora objetivo ({{ states('sensor.lavadora_inicio_objetivo') | as_datetime | as_local | timestamp_custom('%H:%M', true) }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
+      message: "Llegó la hora objetivo ({{ (states('sensor.lavadora_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M') }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
   mode: single
 
 # -----------------------------------------------------------------------------
@@ -599,9 +599,10 @@
 # -----------------------------------------------------------------------------
 # Inicio de ciclo: corre ya o se aparca hasta la hora objetivo
 # -----------------------------------------------------------------------------
-# Mismo mecanismo que la lavadora, leyendo `sensor.lavavajillas_inicio_objetivo`,
-# que ademas descarta los bloques solapados con la lavadora para no saltar el ICP
-# (3450 W contratados, ~2050 W por maquina).
+# Mismo mecanismo que la lavadora, leyendo `sensor.lavavajillas_inicio_objetivo`.
+# El mutex de potencia se retiro el 2026-12-17 por decision del usuario: las dos
+# pueden coincidir en la misma hora (3450 W contratados, picos medidos de ~2235 W
+# y ~2141 W) y si salta el ICP, el usuario actuara.
 - id: 'lavavajillas_inicio_001'
   alias: "Lavavajillas - Inicio de ciclo"
   description: >
@@ -818,20 +819,20 @@
   - action: notify.mobile_app_alejandros_iphone
     data:
       title: "🍽️ Lavavajillas"
-      message: "Llegó la hora objetivo ({{ states('sensor.lavavajillas_inicio_objetivo') | as_datetime | as_local | timestamp_custom('%H:%M', true) }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
+      message: "Llegó la hora objetivo ({{ (states('sensor.lavavajillas_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M') }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
       data:
         tag: lavavajillas_hora_objetivo
   - action: notify.mobile_app_miriam_iphone
     data:
       title: "🍽️ Lavavajillas"
-      message: "Llegó la hora objetivo ({{ states('sensor.lavavajillas_inicio_objetivo') | as_datetime | as_local | timestamp_custom('%H:%M', true) }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
+      message: "Llegó la hora objetivo ({{ (states('sensor.lavavajillas_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M') }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
       data:
         tag: lavavajillas_hora_objetivo
   - action: persistent_notification.create
     data:
       notification_id: lavavajillas_hora_objetivo
       title: "🍽️ Lavavajillas"
-      message: "Llegó la hora objetivo ({{ states('sensor.lavavajillas_inicio_objetivo') | as_datetime | as_local | timestamp_custom('%H:%M', true) }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
+      message: "Llegó la hora objetivo ({{ (states('sensor.lavavajillas_inicio_objetivo') | as_datetime | as_local).strftime('%H:%M') }}). Enchufe encendido: si el programa no retoma solo, dale al botón."
   mode: single
 
 # -----------------------------------------------------------------------------

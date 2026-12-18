@@ -137,13 +137,17 @@ the cheapest hour that still ends before 08:00.
 in memory but the observed history shows power coming back anywhere between 0 and 15 minutes
 later, and sometimes never. The notification says so instead of promising a running cycle.
 
-### Power mutex between the two appliances
+### Power: the two appliances may share a block (mutex removed)
 
-`sensor.esios_available_power` is 3450 W and each machine peaks around 2050 W, so both starting in
-the same cheap hour trips the breaker. `sensor.lavavajillas_inicio_objetivo` therefore discards any
-candidate block that overlaps the washing machine's window. The dependency is one-directional
-(dishwasher reads washer, never the reverse) so the two templates cannot form a cycle. The washing
-machine always wins; to invert the priority, swap the direction of that one read.
+The power mutex was removed on 2026-12-17 by user decision: both appliances may target the same
+cheapest block. `sensor.lavavajillas_inicio_objetivo` no longer reads
+`sensor.lavadora_inicio_objetivo`, so the two templates are independent and the dishwasher always
+takes the global cheapest block for its own mode.
+
+Why it existed at all: `sensor.esios_available_power` is 3450 W (P1) and the measured peaks are
+2235 W (washing machine) and 2141 W (dishwasher) — a worst-case simultaneous 4376 W, which the
+meter's power limit can cut. The dishwasher's most common program draws ~1250-1300 W, so the
+typical 2200 + 1250 = 3450 W case sits right at the limit. If the breaker trips, the user acts.
 
 Both appliances also have a "Reanudar tras arranque manual" automation: if the plug is switched
 on by hand while the state is `esperando_hora_barata`, the power rising above 5W for 30s sets the
