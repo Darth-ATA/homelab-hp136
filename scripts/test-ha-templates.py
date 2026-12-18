@@ -58,12 +58,6 @@ PRICES[5] = PRICES[6] = 0.02
 PRICES[13] = PRICES[14] = 0.05
 PRICES[21] = PRICES[22] = 0.03
 
-# A second fixture where the cheapest blocks sit right against the washer window,
-# so a mutex evaluated one hour off picks a block that actually overlaps.
-PRICES_MUTEX = {h: 0.20 for h in range(24)}
-PRICES_MUTEX[15] = PRICES_MUTEX[16] = 0.01
-PRICES_MUTEX[17] = PRICES_MUTEX[18] = 0.02
-
 WASHER_MIN = 90  # ceil(90 / 60) = 2 h blocks
 DISHWASHER_MIN = 105  # ceil(105 / 60) = 2 h blocks
 
@@ -395,44 +389,40 @@ def run(templates: dict[str, str]) -> Suite:
     )
 
     # -----------------------------------------------------------------------
-    suite.section("Power mutex: the dishwasher never overlaps the washer")
+    suite.section("Overlap allowed: the dishwasher ignores the washer window")
     # -----------------------------------------------------------------------
-    # Washer target injected the way production publishes it. 13:00Z is 14:00
-    # local in winter, so the forbidden window is 14-16. Reading .hour instead
-    # of as_local().hour would give 13, forbidding 13-15 and letting 15-17
-    # through: exactly the bug that shipped.
-    winter = utc_state(TODAY, 13)
-    summer = utc_state(date(2026, 7, 15), 12)  # 14:00 local in CEST too
-    for label, washer_state, forbidden in (
-        ("invierno 13:00Z = 14:00 local", winter, {14, 15}),
-        ("verano 12:00Z = 14:00 local", summer, {14, 15}),
+    # The power mutex was removed on 2026-12-17 by user decision (feature log
+    # L17): both machines may share the cheapest block and the user acts if the
+    # meter's power limit trips. The dishwasher must therefore pick the global
+    # optimum for its mode whatever the washer sensor publishes -- including
+    # the production shape (+00:00), which used to shift the exclusion.
+    for label, washer_state in (
+        ("invierno 13:00Z = 14:00 local", utc_state(TODAY, 13)),
+        ("verano 12:00Z = 14:00 local", utc_state(date(2026, 7, 15), 12)),
+        ("lavadora sin objetivo", "unknown"),
     ):
         variables = context(
-            at(9, 0),
-            prices=PRICES_MUTEX,
+            at(8, 40),
             **{"sensor.lavadora_inicio_objetivo": washer_state},
         )
-        picked = hour_of(render(inicio_lavv, variables))
-        suite.eq(f"lavavajillas evita la ventana de la lavadora [{label}]",
-                 picked, 16)
-        suite.eq(f"la hora elegida no cae dentro de la ventana [{label}]",
-                 picked in forbidden, False)
+        suite.eq(f"lavavajillas elige el bloque mas barato aunque la lavadora coincida [{label}]",
+                 hour_of(render(inicio_lavv, variables)), 21)
 
-    # The same washer window, with the dishwasher forced to look at the block
-    # that overlaps: it must fall through to the next cheapest free one.
+    # Washer pinned on the same optimum: the dishwasher still picks the same
+    # hour instead of falling through to the next cheapest block.
     variables = context(
-        at(9, 0),
+        at(8, 40),
         prices=PRICES,
         **{"sensor.lavadora_inicio_objetivo": utc_state(TODAY, 20)},  # 21:00 local
     )
     suite.eq(
-        "con la lavadora en 21-23 el lavavajillas cae al siguiente barato",
+        "con la lavadora en 21-23 el lavavajillas tambien elige 21",
         hour_of(render(inicio_lavv, variables)),
-        13,
+        21,
     )
-    # One-directional dependency: the dishwasher must not influence the washer.
+    # The templates are independent in both directions now.
     suite.eq(
-        "la lavadora manda: su objetivo no depende del lavavajillas",
+        "la lavadora no depende del lavavajillas",
         hour_of(render(inicio_lav, context(at(8, 40), **{
             "sensor.lavavajillas_inicio_objetivo": utc_state(TODAY, 19),
         }))),

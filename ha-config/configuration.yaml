@@ -128,17 +128,6 @@ template:
           {% set n = (dur / 60) | round(0, 'ceil') | int %}
           {% set listo = states('input_datetime.lavavajillas_hora_listo').split(' ')[-1].split(':')[0] | int(8) %}
           {% set next_h = now().hour + 1 if now().minute > 0 else now().hour %}
-          {# Mutex de potencia: 3450 W contratados y ~2050 W por máquina, así que
-             las dos no pueden compartir hora. La lavadora manda; el lavavajillas
-             descarta los bloques que se solapan con su ventana. La dependencia va
-             en un solo sentido para no crear un ciclo entre plantillas. #}
-          {% set lav = states('sensor.lavadora_inicio_objetivo') %}
-          {% set lav_n = ((states('input_number.lavadora_duracion_min') | int(90)) / 60) | round(0, 'ceil') | int %}
-          {# `as_local` es obligatorio: el sensor emite la hora en UTC (`+00:00`) y
-             `.hour` la devuelve en su propio offset, mientras que `h` y `next_h`
-             son horas locales. Sin convertir, el mutex queda corrido 1 h en
-             invierno y 2 h en verano. #}
-          {% set lav_h = (lav | as_datetime | as_local).hour if lav not in ['unknown', 'unavailable', 'none', ''] else -1 %}
           {% set ns = namespace(lo=0, hi=0, valid=false) %}
           {% if modo == 'hora_mas_barata' %}
             {% set ns.lo = next_h %}
@@ -174,8 +163,7 @@ template:
                   {% set acc.total = acc.total + p | float %}
                 {% endif %}
               {% endfor %}
-              {% set libre = lav_h < 0 or h >= lav_h + lav_n or h + n <= lav_h %}
-              {% if acc.ok and libre and (found.cost is none or acc.total < found.cost) %}
+              {% if acc.ok and (found.cost is none or acc.total < found.cost) %}
                 {% set found.cost = acc.total %}
                 {% set found.hour = h %}
               {% endif %}
