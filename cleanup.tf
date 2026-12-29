@@ -23,31 +23,6 @@ resource "null_resource" "deploy_backup_cleanup_script" {
 # It will automatically use the new script deployed above.
 
 # ----------------------------------------------------------------------
-# TORRENT CLEANUP — Deluge seeding management
-# ----------------------------------------------------------------------
-
-resource "null_resource" "deploy_torrent_cleanup_script" {
-  triggers = {
-    script_version = "v1-ratio2-age30-size10"
-  }
-
-  provisioner "local-exec" {
-    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-torrents.sh root@${local.host_ip}:/usr/local/bin/cleanup-torrents.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod +x /usr/local/bin/cleanup-torrents.sh'"
-  }
-}
-
-resource "null_resource" "torrent_cleanup_cron" {
-  triggers = {
-    container_id = 101
-    cron_spec    = "torrent cleanup daily at 02:00"
-  }
-
-  provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- sh -c \"echo \\\"0 2 * * * root /usr/local/bin/cleanup-torrents.sh\\\" > /etc/cron.d/torrent-cleanup && chmod 644 /etc/cron.d/torrent-cleanup\"'"
-  }
-}
-
-# ----------------------------------------------------------------------
 # SOULSEEK CLEANUP — slskd downloads & failed_imports
 # ----------------------------------------------------------------------
 
@@ -138,31 +113,6 @@ resource "null_resource" "zfs_snapshot_prune_cron" {
 }
 
 # ----------------------------------------------------------------------
-# DELUGE GHOST SPACE RECOVERY — Restart deluge if deleted-but-open files found
-# Prevents 11G+ space leak from deleted torrents held open by deluge process
-# ----------------------------------------------------------------------
-
-resource "null_resource" "deploy_deluge_ghost_cleanup_script" {
-  triggers = {
-    script_version = "v1-weekly-check"
-  }
-
-  provisioner "local-exec" {
-    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-deluge-ghost.sh root@${local.host_ip}:/usr/local/bin/cleanup-deluge-ghost.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod +x /usr/local/bin/cleanup-deluge-ghost.sh'"
-  }
-}
-
-resource "null_resource" "deluge_ghost_cleanup_cron" {
-  triggers = {
-    cron_spec = "deluge ghost space check weekly Sunday 06:00"
-  }
-
-  provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'sh -c \"echo \\\"0 6 * * 0 root /usr/local/bin/cleanup-deluge-ghost.sh\\\" > /etc/cron.d/deluge-ghost-cleanup && chmod 644 /etc/cron.d/deluge-ghost-cleanup\"'"
-  }
-}
-
-# ----------------------------------------------------------------------
 # ZFS DISK ALERT — Telegram notification when pool usage >= 80%
 # ----------------------------------------------------------------------
 
@@ -211,16 +161,6 @@ resource "null_resource" "backup_cleanup_manual" {
   }
 }
 
-resource "null_resource" "torrent_cleanup_manual" {
-  triggers = {
-    manual_trigger = "run torrent cleanup now"
-  }
-
-  provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- /usr/local/bin/cleanup-torrents.sh'"
-  }
-}
-
 resource "null_resource" "soulseek_cleanup_manual" {
   triggers = {
     manual_trigger = "run soulseek cleanup now"
@@ -238,16 +178,6 @@ resource "null_resource" "jellyfin_cleanup_manual" {
 
   provisioner "local-exec" {
     command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 105 -- /usr/local/bin/cleanup-jellyfin.sh'"
-  }
-}
-
-resource "null_resource" "deluge_ghost_cleanup_manual" {
-  triggers = {
-    manual_trigger = "run deluge ghost space recovery now"
-  }
-
-  provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} '/usr/local/bin/cleanup-deluge-ghost.sh'"
   }
 }
 

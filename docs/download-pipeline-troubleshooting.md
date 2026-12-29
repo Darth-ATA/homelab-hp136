@@ -1,25 +1,25 @@
 # Download Pipeline Troubleshooting Guide
 
 ## Overview
-This document covers common issues with the Sonarr → Prowlarr → Deluge download pipeline and their solutions.
+This document covers common issues with the Sonarr → Prowlarr → qBittorrent download pipeline and their solutions.
 
 ## Infrastructure
 - **Proxmox Host**: 10.10.10.134
 - **Docker LXC**: 101 (10.10.10.142)
 - **Prowlarr**: port 9696, API: `<your-prowlarr-api-key>`
 - **Sonarr**: port 8989, API: `<your-sonarr-api-key>`
-- **Deluge**: port 8112, password: `<your-deluge-password>`
+- **qBittorrent**: port 8090 (host networking), WebUI: http://10.10.10.142:8090
 
 ---
 
 ## Issue 1: Sonarr/Radarr Can't See Downloads
 
 ### Symptoms
-- Downloads complete in Deluge but don't appear in Sonarr/Radarr
+- Downloads complete in qBittorrent but don't appear in Sonarr/Radarr
 - Queue stays empty despite active downloads
 
 ### Cause
-Volume mount mismatch between Deluge and Sonarr/Radarr
+Volume mount mismatch between qBittorrent and Sonarr/Radarr
 
 ### Solution
 Update the volume mounts in the compose files:
@@ -99,13 +99,13 @@ curl -s "https://torrentio.strem.fun/providers=rarbg/stream/movie/tt8579674.json
 1. **AnimeTosho indexer** (`feed.animetosho.org`) — DNS no longer resolves (NXDOMAIN). Prowlarr hangs trying to query it, causing the whole search request to timeout.
 2. **Torrentio Proxy** — disabled by Prowlarr due to 429 (Too Many Requests) after recent failures. Sonarr still had it cached and kept getting 410 Gone.
 3. **Sonarr SQLite "database is locked"** — concurrent writes (interactive search + RSS sync) caused lock contention, making searches fail.
-4. **Deluge password mismatch** — Sonarr had a wrong Deluge password, causing "Unable to communicate with Deluge" errors that surfaced in the UI.
+4. **Download client credential mismatch** — Sonarr had a wrong password for the download client, causing "Unable to communicate" errors that surfaced in the UI.
 
 ### Solution
 1. Disable **AnimeTosho** in Prowlarr (and remove it from Sonarr's indexers).
 2. Disable **Torrentio Proxy** in Prowlarr (and remove the duplicate from Sonarr).
 3. Restart Sonarr to clear the SQLite lock and cached indexer state.
-4. Fix the Deluge password in Sonarr to match Deluge's actual password (`deluge`).
+4. Fix the download client password in Sonarr to match qBittorrent's WebUI credentials (Settings → Downloads → qBittorrent host `10.10.10.142`, port `8090`).
 5. Add working indexers with FlareSolverr: **1337x** (base URL `https://1337x.to/`, tag `flaresolverr`), **EZTV**, **The Pirate Bay**.
 
 ### Verify
@@ -281,9 +281,10 @@ ssh root@10.10.10.134 "pct exec 101 -- docker logs sonarr --tail 100"
 ssh root@10.10.10.134 "pct exec 101 -- docker logs prowlarr --tail 100"
 ```
 
-### Test Deluge Connectivity
+### Test qBittorrent Connectivity
 ```bash
-ssh root@10.10.10.134 "pct exec 101 -- docker exec deluge curl -s http://localhost:8112/json -u 'localclient:<your-deluge-password>' -d '{\"method\":\"daemon.get_config\",\"id\":1}'"
+ssh root@10.10.10.134 "pct exec 101 -- docker exec qbittorrent curl -sI http://localhost:8090/ | head -1"
+# Expected: HTTP/1.1 200 OK
 ```
 
 ### Force Season Search via API
@@ -302,7 +303,7 @@ ssh root@10.10.10.134 "pct exec 101 -- docker exec sonarr curl -s -H 'X-Api-Key:
 - `docker/radarr/compose.yml`
 - `docker/prowlarr/compose.yml`
 - `docker/prowlarr/custom/torrentio.yml` (dynamic Cardigann definition)
-- `docker/deluge/compose.yml`
+- `docker/qbittorrent/compose.yml`
 - `docker/jellyfin/compose.yml`
 - Prowlarr Cardigann definitions: `/config/Definitions/Custom/` (inside container)
 

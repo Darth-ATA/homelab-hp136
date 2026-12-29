@@ -1,4 +1,4 @@
-# Media Stack Configuration Guide - Prowlarr, Sonarr, Radarr, Jellyfin, Deluge, Bazarr
+# Media Stack Configuration Guide - Prowlarr, Sonarr, Radarr, Jellyfin, qBittorrent, Bazarr
 
 ## Overview
 Configuration guide for your media applications. Language preferences:
@@ -13,7 +13,7 @@ Configuration guide for your media applications. Language preferences:
 
 ```
 /data/                         # Single mount point inside LXC 101
-├── torrents/                  # Deluge downloads here
+├── torrents/                  # qBittorrent downloads here
 │   ├── movies/
 │   ├── tv/
 │   └── music/
@@ -205,11 +205,13 @@ After restoring LXC 105 or reinstalling Jellyfin: `terraform apply -replace=null
 
 ---
 
-## 6. Deluge (Already Configured)
+## 6. qBittorrent (Active Torrent Client)
 
-- Deluge UI: http://10.10.10.142:8112
+- qBittorrent UI: http://10.10.10.142:8090
 - **No VPN** — torrents go through the regular WAN connection
+- Host networking (`network_mode: host`), container name `qbittorrent`
 - Default save: `/data/torrents` (mounted as `/downloads` inside container)
+- Replaced Deluge on 2026-12-14 — Deluge was removed from the host
 
 ---
 
@@ -223,7 +225,7 @@ After restoring LXC 105 or reinstalling Jellyfin: `terraform apply -replace=null
 | Bazarr | 6767 | ✅ Subtitles configured |
 | Lidarr | 8686 | ✅ Configured |
 | Jellyfin | 8096/8920 | Configure Spanish |
-| Deluge | 8112 | ✅ Configured (no VPN) |
+| qBittorrent | 8090 | ✅ Configured (no VPN) |
 
 ---
 
@@ -233,4 +235,4 @@ After restoring LXC 105 or reinstalling Jellyfin: `terraform apply -replace=null
 2. Bazarr is already configured with Sonarr + Radarr for automatic subtitles
 3. For anime, prefer original audio with subs - consider separate Sonarr instance
 4. Quality profiles should use CF scoring, not language in profile
-5. **Torrent client is Deluge** (not qBittorrent), and there is **no VPN**
+5. **Torrent client is qBittorrent** (replaced Deluge), and there is **no VPN**

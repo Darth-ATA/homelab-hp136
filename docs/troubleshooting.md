@@ -179,7 +179,7 @@ pct exec 105 -- /usr/lib/jellyfin-ffmpeg/ffmpeg -hide_banner -nostats -loglevel 
 ```
 Esperado: `speed` > 1.0x (observado en el N100: `fps≈60 speed≈2.5x` frente a `0.28x` por CPU). En reproducción real, el log `FFmpeg.Transcode-*.log` debe mostrar `h264_qsv` en lugar de `libx264`.
 
-**Nota:** si con QSV activo sigue entrecortándose, revisar el disco: `rpool` es un único SSD SATA de 512 GB al ~83 % de uso, y con Deluge/Sonarr activos se han observado picos de ~95 % iowait en el host (`top`, `zpool iostat -v 2`).
+**Nota:** si con QSV activo sigue entrecortándose, revisar el disco: `rpool` es un único SSD SATA de 512 GB al ~83 % de uso, y con qBittorrent/Sonarr activos se han observado picos de ~95 % iowait en el host (`top`, `zpool iostat -v 2`).
 
 ---
 

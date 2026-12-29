@@ -20,7 +20,6 @@ Arcane runs at `http://10.10.10.142:3552` and manages individual compose files p
 # ├── radarr/
 # ├── lidarr/
 # ├── prowlarr/
-# ├── deluge/
 # ├── bazarr/
 # ├── flaresolverr/
 # ├── jellyfin/
@@ -29,7 +28,7 @@ Arcane runs at `http://10.10.10.142:3552` and manages individual compose files p
 # ├── soularr/
 # ├── garage/
 # ├── vaultwarden/ (inactive — migrated to LXC 104)
-# └── qbittorrent/ (inactive — Deluge is the active torrent client)
+# └── qbittorrent/ (active torrent client)
 ```
 
 ## Running Services
@@ -38,7 +37,7 @@ Arcane runs at `http://10.10.10.142:3552` and manages individual compose files p
 |---------|---------------|------|-------------|-----------|
 | Nginx Proxy Manager | `npm-app` | 80, 81, 443 | Reverse proxy + SSL termination | Arcane |
 | Arcane | `arcane` | 3552 | Docker orchestrator | Arcane itself |
-| **Deluge** | `deluge` | 8112, 6881 | **Active** torrent client (no VPN) | Arcane |
+| **qBittorrent** | `qbittorrent` | 8090, 6881 | **Active** torrent client (host networking, no VPN) | Arcane |
 | Prowlarr | `prowlarr` | 9696 | Indexer management | Arcane |
 | Radarr | `radarr` | 7878 | Movies automation | Arcane |
 | Sonarr | `sonarr` | 8989 | TV shows automation | Arcane |
@@ -56,7 +55,6 @@ These services have compose files on the host but are NOT running:
 
 | Service | Dir | Port | Why not deployed |
 |---------|-----|------|-----------------|
-| qBittorrent | `qbittorrent/` | 8080 | Replaced by Deluge (no VPN needed) |
 | Frigate | `frigate/` | 5000 | Needs RTSP camera auth + GPU validation |
 | Immich | `immich/` | 2283 | Not yet set up |
 
@@ -66,7 +64,7 @@ These services have compose files on the host but are NOT running:
 
 ```
 /data/                              # Single bind mount from Proxmox host
-├── torrents/                       # Deluge downloads here
+├── torrents/                       # qBittorrent downloads here
 │   ├── movies/
 │   ├── tv/
 │   └── music/
@@ -112,7 +110,7 @@ cd /root/docker/arcane && docker compose up -d
 
 ## Service URLs
 
-- **Deluge**: http://10.10.10.142:8112
+- **qBittorrent**: http://10.10.10.142:8090
 - **Prowlarr**: http://10.10.10.142:9696
 - **Radarr**: http://10.10.10.142:7878
 - **Sonarr**: http://10.10.10.142:8989
@@ -208,7 +206,7 @@ ssh -i ~/.ssh/homelab_key root@10.10.10.134 "pct exec 101 -- docker system df"
 - Most services are on the `arrsuite` Docker network (or default bridge)
 - slskd and soularr share a dedicated `soularrnet` network — soularr resolves slskd by hostname
 - Media storage uses `/data` single mount point from Proxmox host
-- **Deluge** (not qBittorrent) is the active torrent client — no VPN
+- **qBittorrent** is the active torrent client (host networking, WebUI on port 8090) — no VPN
 - After creating accounts in any service, disable signups
 - The `docker/` directory in this repo has **reference copies** — the live files live on the LXC under `/root/docker/`
 

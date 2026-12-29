@@ -27,10 +27,10 @@ This skill provides context-specific guidance for the homelab-hp136 project.
 ## Docker Stack (LXC 101)
 
 13 running services, managed via **Arcane** (`/root/docker/arcane/`):
-- **Media**: Sonarr, Radarr, Lidarr, Prowlarr, Deluge, Bazarr, Navidrome, slskd, soularr
+- **Media**: Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr, Navidrome, slskd, soularr
 - **Proxy**: nginx-proxy-manager (ports 80, 443, 81)
-- **Other**: Arcane (orchestrator), Vaultwarden (password manager), garage (S3 storage)
-- **Configured (not running)**: Frigate, Immich, qBittorrent
+- **Other**: Arcane (orchestrator), Vaultwarden (password manager), garage (S3 storage), Frigate (NVR, port 5000)
+- **Configured (not running)**: Immich
 
 > **Note:** Jellyfin was migrated to a **dedicated LXC 105** (native, not Docker). See infra table above.
 
@@ -102,7 +102,7 @@ Media, torrents, and Soulseek downloads each live on their own ZFS dataset:
 | Dataset | Size | Mount Point | Used By |
 |---------|------|-------------|---------|
 | `rpool/data/media` | ~75G | `/rpool/data/media` | Bind-mounted to LXC 101 (`/data/media`) and LXC 105 (`/media`) |
-| `rpool/data/torrents` | ~81G | `/rpool/data/torrents` | Bind-mounted to LXC 101 (`/data/torrents`), Deluge downloads |
+| `rpool/data/torrents` | ~81G | `/rpool/data/torrents` | Bind-mounted to LXC 101 (`/data/torrents`), qBittorrent downloads |
 | `rpool/data/soulseek` | ~18G | `/rpool/data/soulseek` | Bind-mounted to LXC 101 (`/data/soulseek`), slskd downloads |
 
 ### LXC 101 Directory Structure
