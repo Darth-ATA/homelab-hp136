@@ -53,7 +53,7 @@ All services use static IPs to ensure DNS resolution and proxy configurations do
 | Lidarr | `http://10.10.10.142:8686` | Docker (managed via Arcane) |
 | Prowlarr | `http://10.10.10.142:9696` | Docker (managed via Arcane) |
 | Bazarr | `http://10.10.10.142:6767` | Docker (managed via Arcane) |
-| Deluge | `http://10.10.10.142:8112` | Docker (managed via Arcane) |
+| qBittorrent | `http://10.10.10.142:8090` | Docker (managed via Arcane, host networking) — active torrent client |
 | Garage (S3 API) | `http://10.10.10.142:3900` | Docker container in LXC 101 (managed via Arcane) — Terraform state backend |
 | Garage (RPC) | `http://10.10.10.142:3901` | Garage cluster/internal RPC |
 | Garage (Web UI) | `http://10.10.10.142:3902` | Garage web interface |
@@ -99,7 +99,7 @@ All domains use the wildcard SSL certificate `*.hp136.duckdns.org` (Let's Encryp
 | `lidarr.hp136.duckdns.org` | `10.10.10.142` | 8686 | Lidarr |
 | `prowlarr.hp136.duckdns.org` | `10.10.10.142` | 9696 | Prowlarr |
 | `bazarr.hp136.duckdns.org` | `10.10.10.142` | 6767 | Bazarr |
-| `deluge.hp136.duckdns.org` | `10.10.10.142` | 8112 | Deluge |
+| `qbit.hp136.duckdns.org` | `10.10.10.142` | 8090 | qBittorrent |
 | `jelly.hp136.duckdns.org` | `10.10.10.145` | 8096 | Jellyfin |
 | `frigate.hp136.duckdns.org` | `10.10.10.142` | 5000 | ⚠️ Not deployed — configured for future use |
 | `wedding.hp136.duckdns.org` | `10.10.10.142` | 8095 | Wedding site preview (static, Arcane project `wedding`) |

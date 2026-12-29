@@ -9,7 +9,7 @@ locals {
   media_dataset_recordsize = "1M"
   media_dataset_atime      = "off"
 
-  # Torrents dataset — Deluge downloads on dedicated ZFS dataset
+  # Torrents dataset — qBittorrent downloads on dedicated ZFS dataset
   torrents_dataset            = "rpool/data/torrents"
   torrents_dataset_recordsize = "1M"
   torrents_dataset_atime      = "off"

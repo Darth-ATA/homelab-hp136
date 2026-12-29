@@ -190,7 +190,7 @@ The firewall is **enabled with permissive ACCEPT policies** to avoid breaking ex
 | Home Assistant (VM 100) | 10.10.10.100 | 8123 | VM managed via Terraform ✅ |
 | Docker/NPM (LXC 101) | 10.10.10.142 | 80, 443, 81 | NPM reverse proxy |
 | Docker — *arr suite | 10.10.10.142 | 7878, 8989, 8686, 9696, 6767 | Radarr, Sonarr, Lidarr, Prowlarr, Bazarr |
-| Docker — Deluge | 10.10.10.142 | 8112, 6881 | Torrent client (no VPN) |
+| Docker — qBittorrent | 10.10.10.142 | 8090, 6881 | Torrent client (no VPN) |
 | Docker — Jellyfin | 10.10.10.142 | 8096 | Media server |
 | Vaultwarden (LXC 104) | 10.10.10.144 | 8000 | Password manager (behind NPM at vw.hp136.duckdns.org) |
 | Docker — Arcane | 10.10.10.142 | 3552 | Service orchestrator |

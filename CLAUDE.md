@@ -66,7 +66,7 @@ terraform apply
 - `NETWORK.md` - Network configuration details (IPs, MACs, services, Frigate)
 - `RECOVERY.md` - Disaster recovery and backup restore procedures
 - `docker/README.md` - Docker services documentation (Arcane-managed stack)
-- `docs/download-pipeline-troubleshooting.md` - Sonarr/Prowlarr/Deluge fix guide
+- `docs/download-pipeline-troubleshooting.md` - Sonarr/Prowlarr/qBittorrent fix guide
 - `docs/bluetooth-ceiling-fan-setup.md` - FanLamp Pro BLE setup guide
 - `scripts/` - Utility scripts (deploy, backup, monitoring)
 
@@ -94,9 +94,9 @@ The project follows a `null_resource` + `local-exec` pattern via SSH for operati
 2. **Check .claude/rules.md** for NPM documentation requirements
 3. **Container disks are on local-zfs**, backups go to `local` (dir storage)
 4. **Services are managed via Arcane** (`/root/docker/arcane/`) on LXC 101, not raw docker-compose
-5. **Torrent client is Deluge** (not qBittorrent), **no VPN**
+5. **Torrent client is qBittorrent** (Deluge was removed on 2026-12-14), **no VPN**
 6. **Soularr `failed_import_denylist` must be `True`** — otherwise albums that fail Lidarr import get re-downloaded infinitely. Managed via `null_resource "soularr_failed_import_denylist"` in `docker-container.tf`.
-7. **Deluge cleanup** — Use `del --remove_data <hash>` (not `-r`) to remove torrent + data files from `deluge-console`. `del` without `--remove_data` only removes the torrent metadata from the client.
+7. **Torrent cleanup** — delete torrents with their data from the qBittorrent WebUI (`http://10.10.10.142:8090`) with "Also delete the files" checked. There is no automated torrent cleanup script anymore (the old `cleanup-torrents.sh`/`cleanup-deluge-ghost.sh` were Deluge-only and removed).
 8. **MHA S01 already imported** — All 13 episodes have `hasFile=True` in Sonarr. The 26.2GB BD rip torrent was garbage data (Sonarr ignores it).
 9. **LXC backup lock:mounted** — Bind mounts in LXC containers set `lock: mounted` in config, which PREVENTS vzdump from taking snapshots. Backups fail silently and accumulate forever. If the backup disk fills unexpectedly, check `pct list | grep locked` and see `docs/troubleshooting.md` for the fix.
 10. **Jellyfin LXC 105 is managed by Terraform** — Created by a community script, then imported as `proxmox_virtual_environment_container.jellyfin` in `jellyfin-container.tf` with `ignore_changes` on several attributes. The same file configures the media mount, iGPU passthrough, and hardware transcoding. On rebuild, restore from PVE backup first: Jellyfin must be installed and started once before running `terraform apply -replace=null_resource.jellyfin_hw_transcoding`.

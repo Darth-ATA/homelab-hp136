@@ -1,6 +1,6 @@
 #!/bin/bash
 # Media Stack Deployment Script
-# Deploys Docker media stack (arr apps, Prowlarr, Jellyfin, Deluge, etc.)
+# Deploys Docker media stack (arr apps, Prowlarr, Jellyfin, qBittorrent, etc.)
 # to LXC 101 from the compose files in docker/
 #
 # Usage: ./deploy-media-stack.sh [--dry-run]
@@ -253,7 +253,7 @@ SERVICE URLs:
   Sonarr:     http://$LXC_IP:8989
   Lidarr:     http://$LXC_IP:8686
   Jellyfin:   http://$LXC_IP:8096
-  Deluge:     http://$LXC_IP:8112
+  qBittorrent: http://$LXC_IP:8090
   Bazarr:     http://$LXC_IP:6767
   NPM:        http://$LXC_IP:81
 

@@ -133,7 +133,7 @@ For example: `npm.hp136.duckdns.org`
 | `rad` | 10.10.10.142:7878 | Radarr |
 | `son` | 10.10.10.142:8989 | Sonarr |
 | `prowlarr` | 10.10.10.142:9696 | Prowlarr |
-| `qbit` | 10.10.10.142:8081 | qBittorrent |
+| `qbit` | 10.10.10.142:8090 | qBittorrent |
 
 ### SSL Certificate
 
