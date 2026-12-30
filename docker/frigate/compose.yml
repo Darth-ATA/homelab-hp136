@@ -17,7 +17,7 @@ services:
     shm_size: "512m"
     volumes:
       - /root/docker/frigate/config:/config
-      - /root/docker/frigate/media:/media/frigate
+      - /data/frigate/media:/media/frigate
       - /dev/dri:/dev/dri:ro
       - /etc/localtime:/etc/localtime:ro
     environment:

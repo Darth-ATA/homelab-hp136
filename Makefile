@@ -14,17 +14,17 @@ PCT_EXEC := $(SSH) "pct exec $(LXC_DOCKER) -- sh -c"
 
 .PHONY: frigate-info
 frigate-info:            ## Show Frigate media disk usage
-	$(PCT_EXEC) 'du -sh /root/docker/frigate/media/*/'
+	$(PCT_EXEC) 'du -sh /data/frigate/media/*/'
 
 .PHONY: frigate-clean
 frigate-clean:           ## Delete ALL Frigate videos and snapshots
-	$(PCT_EXEC) 'rm -rf /root/docker/frigate/media/clips/* /root/docker/frigate/media/recordings/* /root/docker/frigate/media/exports/*'
+	$(PCT_EXEC) 'rm -rf /data/frigate/media/clips/* /data/frigate/media/recordings/* /data/frigate/media/exports/*'
 	@echo "✓ Frigate media cleaned"
 
 .PHONY: frigate-clean-range
 frigate-clean-range:     ## Delete by date range: START=2025-06-01 [END=2025-06-07]
 	@test -n "$(START)" || { echo "Usage: make frigate-clean-range START=2025-06-01 [END=2025-06-07]"; exit 1; }
-	$(PCT_EXEC) 'UNTIL="$(START)" && [ -n "$(END)" ] && UNTIL="$(END)" && UNTIL_PLUS=$$(date -d "$$UNTIL + 1 day" "+%Y-%m-%d") && echo "→ Deleting Frigate media from $(START) to $$UNTIL..." && find /root/docker/frigate/media/recordings /root/docker/frigate/media/clips -type f -newermt "$(START)" ! -newermt "$$UNTIL_PLUS" -delete 2>/dev/null && find /root/docker/frigate/media/recordings -type d -empty -delete 2>/dev/null && echo "✓ Frigate media from $(START) to $$UNTIL cleaned"'
+	$(PCT_EXEC) 'UNTIL="$(START)" && [ -n "$(END)" ] && UNTIL="$(END)" && UNTIL_PLUS=$$(date -d "$$UNTIL + 1 day" "+%Y-%m-%d") && echo "→ Deleting Frigate media from $(START) to $$UNTIL..." && find /data/frigate/media/recordings /data/frigate/media/clips -type f -newermt "$(START)" ! -newermt "$$UNTIL_PLUS" -delete 2>/dev/null && find /data/frigate/media/recordings -type d -empty -delete 2>/dev/null && echo "✓ Frigate media from $(START) to $$UNTIL cleaned"'
 
 .PHONY: frigate-restart
 frigate-restart:         ## Restart Frigate container

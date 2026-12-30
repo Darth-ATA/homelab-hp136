@@ -101,7 +101,7 @@ All domains use the wildcard SSL certificate `*.hp136.duckdns.org` (Let's Encryp
 | `bazarr.hp136.duckdns.org` | `10.10.10.142` | 6767 | Bazarr |
 | `qbit.hp136.duckdns.org` | `10.10.10.142` | 8090 | qBittorrent |
 | `jelly.hp136.duckdns.org` | `10.10.10.145` | 8096 | Jellyfin |
-| `frigate.hp136.duckdns.org` | `10.10.10.142` | 5000 | ⚠️ Not deployed — configured for future use |
+| `frigate.hp136.duckdns.org` | `10.10.10.142` | 5000 | Frigate (NVR) |
 | `wedding.hp136.duckdns.org` | `10.10.10.142` | 8095 | Wedding site preview (static, Arcane project `wedding`) |
 
 ## How to Recreate Static IPs
@@ -191,27 +191,20 @@ Reserve `10.10.10.150-254` for DHCP clients on your router to avoid conflicts wi
 - All devices should use AdGuard (`10.10.10.2`) as DNS server — configure this ON THE ROUTER so DHCP clients receive it automatically
 - `.local` domains may conflict with mDNS - prefer using `.home` domains
 
-## Frigate NVR (NOT deployed)
+## Frigate NVR
 
-Frigate is **configured but not currently running** on LXC 101. The compose file and config exist on the host at `/root/docker/frigate/`.
+Frigate runs on LXC 101 from `/root/docker/frigate/`. Recordings live in `/data/frigate/media`, on the CT 101 root disk, and are kept for 3 days.
 
-**Why not deployed:** The Dahua camera (10.10.10.200) requires authentication setup and OpenVINO GPU passthrough validation.
+The running configuration is `/root/docker/frigate/config/config.yml` (not in git). `docker/frigate/config/config.yml.j2` is its reference copy without credentials: update it after changing the configuration in the Frigate UI.
 
-**To deploy when ready:**
+**While Frigate runs, the host skips its scheduled overnight suspend.** With Frigate stopped, the host suspends from 00:00 to 07:00 and misses the 03:00-04:30 backups.
 
 ```bash
-# 1. Set FRIGATE_RTSP_PASSWORD in docker/.env
-# 2. Install Intel OpenCL runtime:
-ssh root@10.10.10.142 "apt install -y intel-opencl-icd intel-igc-cm && groupadd -g 44 video && usermod -aG video root"
-
-# 3. Start Frigate:
-ssh root@10.10.10.134 "pct exec 101 -- docker compose -f /root/docker/frigate/compose.yml up -d"
-
-# 4. View logs:
+# View logs
 ssh root@10.10.10.134 "pct exec 101 -- docker logs frigate -f"
 ```
 
-**Access when running:** http://10.10.10.142:5000
+**Access:** http://10.10.10.142:5000
 
 ### Camera — Dahua IPC-HDW2230
 
@@ -233,5 +226,5 @@ ssh root@10.10.10.134 "pct exec 101 -- docker logs frigate -f"
   curl --digest -u admin:<password> 'http://10.10.10.108/cgi-bin/configManager.cgi?action=setConfig&General.LockLoginEnable=false'
   ```
 - **OpenVINO model shape:** The bundled model expects 300×300 input. If you see a shape broadcast error, verify `model.width: 300`, `model.height: 300` in config.
-- **go2rtc env limitation:** Frigate's bundled go2rtc v1.9.10 does not support `${VAR}` in stream URLs. Use `{{ VAR }}` Jinja2 syntax via `config.yml.j2` which Frigate's Python runtime resolves before passing to go2rtc.
+- **go2rtc credentials:** Use `{FRIGATE_RTSP_PASSWORD}` in go2rtc stream URLs. Frigate replaces `{FRIGATE_*}` placeholders with the container's environment variables; `${VAR}` is not supported.
 - **Cam connection:** Frigate uses `network_mode: host` to avoid Docker bridge routing issues with RTSP multicast.

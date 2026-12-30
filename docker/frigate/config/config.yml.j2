@@ -18,13 +18,88 @@ mqtt:
 # =============================================================================
 go2rtc:
   streams:
-    # Sin cámaras configuradas temporalmente
+    # {FRIGATE_RTSP_PASSWORD} comes from the container environment
+    dahua_main:
+      - rtsp://admin:{FRIGATE_RTSP_PASSWORD}@10.10.10.200:554/cam/realmonitor?channel=1&subtype=0&unicast=true&proto=Onvif
+    dahua_sub:
+      - rtsp://admin:{FRIGATE_RTSP_PASSWORD}@10.10.10.200:554/cam/realmonitor?channel=1&subtype=1&unicast=true&proto=Onvif
+
+# =============================================================================
+# Cameras
+# =============================================================================
+cameras:
+  dahua:
+    enabled: true
+    ffmpeg:
+      # Decode on the CPU: VAAPI decoding crashed with "Failed to sync surface".
+      # Only the small sub stream is decoded; recordings are copied as they are.
+      hwaccel_args: []
+      inputs:
+        - path: rtsp://127.0.0.1:8554/dahua_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/dahua_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      # Must match the resolution of the sub stream
+      width: 704
+      height: 576
+      fps: 5
+    record:
+      enabled: true
+      # Constant motion records ~43 GB/day, so keep retention short
+      alerts:
+        retain:
+          days: 3
+        pre_capture: 3
+        post_capture: 5
+      detections:
+        retain:
+          days: 3
+        pre_capture: 3
+        post_capture: 5
+      continuous:
+        days: 0
+      motion:
+        days: 3
+    snapshots:
+      enabled: true
+      retain:
+        default: 30
+    objects:
+      track:
+        - person
+        - car
+        - bicycle
+        - motorcycle
+        - cat
+        - dog
+    zones:
+      front_entrance:
+        coordinates:
+          - 0, 0
+          - 704, 0
+          - 704, 576
+          - 0, 576
+    motion:
+      threshold: 30
+      contour_area: 10
+      mask:
+        # Camera clock: without this mask it counts as constant motion
+        fecha_y_hora:
+          friendly_name: Fecha y hora
+          enabled: true
+          coordinates: 0.562,0.032,0.972,0.032,0.977,0.083,0.558,0.082
 
 # =============================================================================
 # Detectors - OpenVINO on Intel N100 iGPU
 # =============================================================================
 detectors:
-  openvino:
+  ov:
     type: openvino
     device: GPU
 
@@ -33,6 +108,8 @@ model:
   width: 300
   height: 300
   input_tensor: nhwc
+  input_pixel_format: bgr
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
 
 # =============================================================================
 # General
@@ -40,3 +117,5 @@ model:
 live:
   height: 720
   quality: 8
+
+version: 0.18-0

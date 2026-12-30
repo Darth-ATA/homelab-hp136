@@ -55,7 +55,6 @@ These services have compose files on the host but are NOT running:
 
 | Service | Dir | Port | Why not deployed |
 |---------|-----|------|-----------------|
-| Frigate | `frigate/` | 5000 | Needs RTSP camera auth + GPU validation |
 | Immich | `immich/` | 2283 | Not yet set up |
 
 ## Storage Layout
