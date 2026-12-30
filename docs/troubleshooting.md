@@ -236,3 +236,25 @@ lifecycle {
 **Cause:** Entorno diferente al ejecutar vía SSH non-interactive desde Terraform (variables de entorno, PATH, etc.).
 
 **Workaround:** El prune de snapshots ZFS ya corre por cron (`zfs_snapshot_prune_cron`). El recurso manual no es crítico. Eliminar el bloque `null_resource.zfs_snapshot_prune_manual` de `cleanup.tf` y del estado con `terraform state rm`.
+
+---
+
+## 9. Escrituras muy lentas o bloqueadas — SSD sin TRIM
+
+**Symptom:** Los backups tardan varias veces más de lo normal y se frenan. `dmesg` muestra `task txg_sync blocked for more than 122 seconds`. SMART no reporta errores.
+
+**Diagnose:**
+```bash
+ssh root@10.10.10.134 "zpool status -t rpool; zpool iostat -l rpool 10 4"
+```
+Ignorar la primera fila de `iostat` (promedio desde el arranque). `(untrimmed)` junto con `total_wait write` en segundos indica este problema.
+
+**Fix:**
+```bash
+ssh root@10.10.10.134 "zpool trim -r 200M rpool"
+ssh root@10.10.10.134 "zpool status -t rpool"  # progreso
+```
+
+**Prevention:** `null_resource.zfs_weekly_trim_cron` (`zfs-datasets.tf`) ejecuta un TRIM todos los domingos a las 08:00.
+
+**History:** El 2026-12-30 las escrituras esperaban 2-3 s con el pool casi lleno. Tras el TRIM completo bajaron a 1-2 ms, aunque también había menos carga de escritura.
