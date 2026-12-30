@@ -87,7 +87,7 @@ resource "null_resource" "jellyfin_mount_point" {
   }
 
   provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct set 105 -mp0 /rpool/data/media,mp=/media,ro=1 2>/dev/null; pct exec 105 -- mkdir -p /media'"
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct set 105 -mp0 /rpool/data/media,mp=/media,ro=1 && pct exec 105 -- mkdir -p /media'"
   }
 }
 
@@ -141,6 +141,8 @@ if grep -Eq "$old" "$conf"; then
   rm -f /root/105.conf.new
 fi
 pct reboot 105
+# Fail the apply if /media is still writable
+pct exec 105 -- findmnt -no OPTIONS /media | tr ',' '\n' | grep -qx ro
 REMOTE
 EOT
   }
