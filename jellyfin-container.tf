@@ -83,11 +83,11 @@ resource "null_resource" "jellyfin_mount_point" {
 
   triggers = {
     container_id = 105
-    mount_spec   = "/rpool/data/media,mp=/media"
+    mount_spec   = "/rpool/data/media,mp=/media,ro=1"
   }
 
   provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct set 105 -mp0 /rpool/data/media,mp=/media 2>/dev/null; pct exec 105 -- mkdir -p /media'"
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct set 105 -mp0 /rpool/data/media,mp=/media,ro=1 2>/dev/null; pct exec 105 -- mkdir -p /media'"
   }
 }
 
@@ -114,6 +114,38 @@ EOT
   }
 }
 
+# The community script left raw LXC lines that allow every device, keep all
+# capabilities and mount serial/USB nodes. Jellyfin only needs dev0/dev1 (declared
+# above) and read access to /media, so those lines are removed. Reboots the
+# container, which also applies the read-only media mount. Idempotent.
+resource "null_resource" "jellyfin_remove_legacy_access" {
+  depends_on = [
+    null_resource.jellyfin_mount_point,
+    null_resource.jellyfin_device_passthrough,
+  ]
+
+  triggers = {
+    version = "1"
+  }
+
+  provisioner "local-exec" {
+    command = <<EOT
+ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'bash -s' << 'REMOTE'
+set -e
+conf=/etc/pve/lxc/105.conf
+old='^lxc\.(cgroup2\.devices\.allow: (a|c 18[89]:\* rwm)|cap\.drop:|mount\.entry: /dev/(serial/by-id|tty(USB|ACM)[01]) .*)[[:space:]]*$'
+if grep -Eq "$old" "$conf"; then
+  cp "$conf" /root/105.conf.before-hardening
+  grep -Ev "$old" /root/105.conf.before-hardening > /root/105.conf.new
+  cat /root/105.conf.new > "$conf"
+  rm -f /root/105.conf.new
+fi
+pct reboot 105
+REMOTE
+EOT
+  }
+}
+
 # Hardware transcoding (Intel QSV + tone mapping) in Jellyfin's encoding.xml.
 # Without it Jellyfin transcodes 4K HDR/Dolby Vision on CPU (~0.28x) and playback
 # stutters on clients that cannot direct play (e.g. Android TV).
@@ -123,6 +155,7 @@ resource "null_resource" "jellyfin_hw_transcoding" {
   depends_on = [
     proxmox_virtual_environment_container.jellyfin,
     null_resource.jellyfin_device_passthrough,
+    null_resource.jellyfin_remove_legacy_access,
   ]
 
   triggers = {
