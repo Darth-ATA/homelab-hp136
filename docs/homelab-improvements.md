@@ -158,9 +158,7 @@ O Diun para solo recibir notificaciones de nuevas imágenes sin actualizar autom
 
 ### 14. Frigate sin cleanup automático de recordings
 
-**Problema:** Las grabaciones se acumulan sin límite. Hoy solo hay cleanup manual.
-
-**Qué hacer:** Configurar `record.retain.days` en la config de Frigate, o agregar un cron en el LXC que limpie recordings viejos.
+**Estado:** Resuelto el 2026-12-30. La config de Frigate conserva 3 días (`record` en `docker/frigate/config/config.yml.j2`).
 
 ---
 

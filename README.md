@@ -29,7 +29,7 @@ homelab-terraform/
 ├── docker/                      # Docker compose files (reference copies)
 │   ├── README.md                # Docker services documentation
 │   ├── arcane/                  # Arcane orchestrator config
-│   ├── frigate/                 # Frigate NVR (not deployed)
+│   ├── frigate/                 # Frigate NVR
 │   ├── immich/                  # Immich photo backup (not deployed)
 │   └── .../                     # Per-service compose files
 ├── docs/                        # Additional documentation
