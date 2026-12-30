@@ -1,7 +1,7 @@
 # Backup Alerts Setup
 
 Telegram-based backup monitoring for the Proxmox homelab. Two scripts:
-- `check-backup-status.sh` — Parses PVE task logs for backup failures, alerts via Telegram.
+- `check-backup-status.sh` — Checks that every guest has a backup file from the last 24h and that its latest backup task did not fail, alerts via Telegram.
 - `check-backup-disk.sh` — Monitors backup storage disk usage, alerts via Telegram + email.
 
 ## Prerequisites
@@ -80,12 +80,17 @@ echo "Exit code: $?"
 
 Expected outputs:
 - **Exit 0**: All backups OK in the last 24h — log shows "All 6 backups completed successfully"
-- **Exit 1**: Backups failed — Telegram alert sent, log shows failure details
+- **Exit 1**: A backup failed or never ran — Telegram alert sent, log shows failure details
 - **No `/root/.env`**: Script runs, logs warning, no Telegram sent (graceful degradation)
 
 Check logs:
 ```bash
 cat /var/log/check-backup-status.log
+```
+
+Run the local tests (no host needed):
+```bash
+bash scripts/test-check-backup-status.sh
 ```
 
 ### Test disk usage check
