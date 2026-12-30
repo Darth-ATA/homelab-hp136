@@ -111,3 +111,18 @@ resource "null_resource" "zfs_dataset_shared_ownership" {
     command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chown 1000:1000 /${local.shared_dataset} && chmod 777 /${local.shared_dataset}'"
   }
 }
+
+# Weekly TRIM of the pool SSD. On 2026-12-30 the never-trimmed drive made writes wait 2-3 s
+# and blocked txg_sync for over 2 minutes; see docs/troubleshooting.md, section 9.
+# Rate limited so guests stay responsive. Sunday 08:00 avoids the backup window (03:00-04:30)
+# and the scheduled overnight suspend (00:00-07:00).
+resource "null_resource" "zfs_weekly_trim_cron" {
+  triggers = {
+    pool      = "rpool"
+    cron_spec = "0 8 * * 0 zpool trim -r 200M"
+  }
+
+  provisioner "local-exec" {
+    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'echo \"0 8 * * 0 root /usr/sbin/zpool trim -r 200M rpool\" > /etc/cron.d/zfs-weekly-trim && chmod 644 /etc/cron.d/zfs-weekly-trim'"
+  }
+}
