@@ -1,15 +1,16 @@
 #!/bin/bash
 # ZFS Snapshot Pruning for rpool/data/media
-# Keeps: last 7 daily, last 4 weekly, last 3 monthly snapshots
+# Keeps: last 2 daily snapshots; removes every weekly and monthly one.
+# Frequent and hourly snapshots are rotated by zfs-auto-snapshot itself.
 # Runs monthly via cron
 
 set -Eeuo pipefail
 
 LOG_FILE="/var/log/zfs-snapshot-prune.log"
 POOL="rpool/data/media"
-KEEP_DAILY=7
-KEEP_WEEKLY=4
-KEEP_MONTHLY=3
+KEEP_DAILY=2
+KEEP_WEEKLY=0
+KEEP_MONTHLY=0
 
 echo "=== ZFS snapshot pruning started at $(date) ===" >> "$LOG_FILE"
 
@@ -17,7 +18,7 @@ echo "=== ZFS snapshot pruning started at $(date) ===" >> "$LOG_FILE"
 # zfs list -t snapshot -o name,creation -r "$POOL" | grep "zfs-auto-snap" | sort -k2 -r
 
 # Get all auto-snapshots for the pool
-mapfile -t all_snaps < <(zfs list -t snapshot -H -o name -r "$POOL" 2>/dev/null | grep "zfs-auto-snap" || true)
+mapfile -t all_snaps < <(zfs list -t snapshot -H -o name -r "$POOL" 2>/dev/null | grep -E "@zfs-auto-snap_(daily|weekly|monthly)-" || true)
 
 if [[ ${#all_snaps[@]} -eq 0 ]]; then
     echo "No auto-snapshots found for $POOL" >> "$LOG_FILE"
@@ -32,7 +33,7 @@ declare -A monthly_snaps
 for snap in "${all_snaps[@]}"; do
     # Extract date and type from snapshot name
     # Format: rpool/data/media@zfs-auto-snap_daily-2026-09-30-0425
-    if [[ "$snap" =~ zfs-auto-snap_(daily|weekly|monthly)-([0-9]{4}-[0-9]{2}-[0-9]{2}) ]]; then
+    if [[ "$snap" =~ @zfs-auto-snap_(daily|weekly|monthly)-([0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4})$ ]]; then
         type="${BASH_REMATCH[1]}"
         date="${BASH_REMATCH[2]}"
         key="${type}-${date}"
@@ -75,7 +76,7 @@ for snap in "${all_snaps[@]}"; do
     if [[ -z "${keep_set[$snap]:-}" ]]; then
         echo "Destroying snapshot: $snap" >> "$LOG_FILE"
         if zfs destroy "$snap" 2>/dev/null; then
-            ((destroyed++))
+            destroyed=$((destroyed + 1))
         else
             echo "Failed to destroy: $snap" >> "$LOG_FILE"
         fi

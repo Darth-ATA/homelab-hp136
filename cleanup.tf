@@ -72,16 +72,20 @@ resource "null_resource" "jellyfin_cache_cleanup_cron" {
 
 # ----------------------------------------------------------------------
 # ZFS SNAPSHOT PRUNING — Media dataset auto-snapshot cleanup
-# Keeps last 7 daily, 4 weekly, 3 monthly
+# Keeps last 2 daily; removes weekly/monthly leftovers
 # ----------------------------------------------------------------------
 
+# Prunes right after deploying, so snapshots from an older policy do not wait for the
+# monthly cron. Runs after the policy is applied, so none are recreated meanwhile.
 resource "null_resource" "deploy_zfs_snapshot_prune_script" {
+  depends_on = [null_resource.zfs_auto_snapshots]
+
   triggers = {
-    script_version = "v1-daily7-weekly4-monthly3"
+    script_version = "v2-daily2-weekly0-monthly0"
   }
 
   provisioner "local-exec" {
-    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-zfs-snapshots.sh root@${local.host_ip}:/usr/local/bin/cleanup-zfs-snapshots.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod +x /usr/local/bin/cleanup-zfs-snapshots.sh'"
+    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-zfs-snapshots.sh root@${local.host_ip}:/usr/local/bin/cleanup-zfs-snapshots.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod +x /usr/local/bin/cleanup-zfs-snapshots.sh && /usr/local/bin/cleanup-zfs-snapshots.sh'"
   }
 }
 
