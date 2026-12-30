@@ -51,6 +51,7 @@ check "empty backup file counts as missing" '[[ $rc -eq 1 && "$sent" == *"VM 102
 
 setup; for v in "${ALL[@]}"; do dump "$v"; done; task 100 "job errors"; run
 check "failed task: exit 1 with its status" '[[ $rc -eq 1 && "$sent" == *"VM 100 (home-assistant)"*"job errors"* ]]'
+check "failed task: keeps the FAILED log line" 'grep -q "Backup FAILED for VM 100 (home-assistant): job errors" "$WORK/log"'
 
 setup; for v in "${ALL[@]}"; do dump "$v"; done; task 100 "job errors" 7200; task 100 OK 3600; run
 check "failure followed by a good retry is healthy" '[[ $rc -eq 0 && -z "$sent" ]]'

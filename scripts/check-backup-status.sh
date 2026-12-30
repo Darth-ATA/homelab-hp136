@@ -176,6 +176,10 @@ main() {
         fi
     done < "$INDEX_FILE"
 
+    for vmid in "${!failures[@]}"; do
+        log_warn "Backup FAILED for VM $vmid (${VMID_NAMES[$vmid]}): ${failures[$vmid]}"
+    done
+
     # A job that never started leaves no task behind, so check the files too
     for vmid in "${VMIDS[@]}"; do
         [[ -z "${failures[$vmid]:-}" ]] || continue
@@ -183,11 +187,8 @@ main() {
             \( -name "vzdump-lxc-$vmid-*.tar*" -o -name "vzdump-qemu-$vmid-*.vma*" \) \
             ! -name '*.notes' 2>/dev/null)" ]]; then
             failures["$vmid"]="no backup file in the last 24h"
+            log_warn "Backup MISSING for VM $vmid (${VMID_NAMES[$vmid]}): ${failures[$vmid]}"
         fi
-    done
-
-    for vmid in "${!failures[@]}"; do
-        log_warn "Backup problem for VM $vmid (${VMID_NAMES[$vmid]}): ${failures[$vmid]}"
     done
 
     local total_vms=${#VMIDS[@]}
