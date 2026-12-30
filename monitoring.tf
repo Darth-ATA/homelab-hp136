@@ -1,30 +1,16 @@
-# Monitoring and Backup Cleanup Scripts
+# Monitoring Scripts
 # Deploys host-level monitoring scripts and cron jobs to the Proxmox host.
-# Scripts manage backup disk usage alerts, backup job status checks, and
-# old backup cleanup.
+# Scripts manage backup disk usage alerts and backup job status checks.
+# Backup retention belongs to each job's prune_backups in backup.tf.
 #
 # All scripts live in scripts/ and are deployed via null_resource + local-exec.
 
 locals {
-  cleanup_backups_hash     = filebase64sha256("${path.module}/scripts/cleanup-backups.sh")
   check_backup_disk_hash   = filebase64sha256("${path.module}/scripts/check-backup-disk.sh")
   check_backup_status_hash = filebase64sha256("${path.module}/scripts/check-backup-status.sh")
 }
 
 # ─── Script Deployment ─────────────────────────────────────────────────────────
-
-resource "null_resource" "deploy_cleanup_backups" {
-  triggers = {
-    script_hash = local.cleanup_backups_hash
-  }
-
-  provisioner "local-exec" {
-    command = <<EOT
-scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no ${path.module}/scripts/cleanup-backups.sh root@${local.host_ip}:/usr/local/bin/cleanup-backups.sh && \
-ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod 755 /usr/local/bin/cleanup-backups.sh'
-EOT
-  }
-}
 
 resource "null_resource" "deploy_check_backup_disk" {
   triggers = {
@@ -53,33 +39,6 @@ EOT
 }
 
 # ─── Cron Jobs ─────────────────────────────────────────────────────────────────
-
-# Cleanup cron: runs BEFORE backup window (01:00) to prune backups from previous
-# cycles, and AFTER backup window (05:00) to clean up the newly created backup.
-# This dual schedule prevents the /var/lib/vz/dump directory from filling up
-# during the backup window (03:00-04:30).
-
-resource "null_resource" "backup_cleanup_cron" {
-  triggers = {
-    cron_spec = "cleanup-backups at 01:00 and 05:00 daily"
-  }
-
-  provisioner "local-exec" {
-    command = <<EOT
-ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'bash -s' << 'REMOTE'
-set -e
-# Add pre-backup cleanup at 01:00 if not present
-if ! crontab -l 2>/dev/null | grep -q "01:00.*cleanup-backups"; then
-  (crontab -l 2>/dev/null; echo "0 1 * * * /usr/local/bin/cleanup-backups.sh") | crontab -
-fi
-# Add post-backup cleanup at 05:00 if not present
-if ! crontab -l 2>/dev/null | grep -q "05:00.*cleanup-backups"; then
-  (crontab -l 2>/dev/null; echo "0 5 * * * /usr/local/bin/cleanup-backups.sh") | crontab -
-fi
-REMOTE
-EOT
-  }
-}
 
 # Backup alert cron: checks disk usage every 60 minutes and backup status
 # after the backup window ends (05:30). Alerts via Telegram on issues.

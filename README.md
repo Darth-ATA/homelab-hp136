@@ -48,7 +48,6 @@ homelab-terraform/
     ├── set-static-ips.sh
     ├── deploy-arcane.sh
     ├── deploy-media-stack.sh
-    ├── cleanup-backups.sh
     ├── check-router-dns.sh
     ├── sonarr-healthcheck.sh
     └── bluetooth-healthcheck.sh
@@ -234,7 +233,7 @@ See `docs/bluetooth-ceiling-fan-setup.md` for the full step-by-step guide.
 
 | Resource | VMID | Schedule | Storage | Retention Policy |
 |-----------|------|----------|---------|------------------|
-| Home Assistant | 100 | Daily 21:00 | local (dir) | Keep last 5 |
+| Home Assistant | 100 | Daily 21:00 | local (dir) | Keep last 3 |
 | docker | 101 | Daily 03:00 | local (dir) | Keep daily + monthly (excludes `/data`) |
 | tailscale | 102 | Daily 03:45 | local (dir) | Keep daily + monthly |
 | adguard | 103 | Daily 04:00 | local (dir) | Keep daily + monthly |
@@ -244,34 +243,9 @@ See `docs/bluetooth-ceiling-fan-setup.md` for the full step-by-step guide.
 
 **Note:** All backups use `local` (dir-type storage) which supports the backup content type. ZFS zpool storage (`local-zfs`) does NOT support backup content type.
 
-### Special Retention Policy
+### Retention
 
-The cleanup script (`/usr/local/bin/cleanup-backups.sh`) implements a **custom retention policy**:
-
-- **Current month:** Keep ALL daily backups
-- **Previous months:** Keep ONLY the LAST backup (highest date) of each month
-- **Purpose:** Maintain daily granularity for recent backups, but save space for older ones
-
-### Cleanup Script
-
-- **Location:** `/usr/local/bin/cleanup-backups.sh`
-- **Scheduled:** Daily at 1:00 AM via cron
-- **Log file:** `/var/log/backup-cleanup.log`
-- **What it does:**
-  1. Finds all `vzdump-*.vma.*` files in `/var/lib/vz/dump` and `/var/lib/vz/snapshot`
-  2. Groups by year-month (from filename)
-  3. Current month: Keep all
-  4. Previous months: Delete all except the last backup (highest date)
-
-### Manual Execution
-
-```bash
-# Run cleanup manually
-ssh root@10.10.10.134 "/usr/local/bin/cleanup-backups.sh"
-
-# Check log
-ssh root@10.10.10.134 "cat /var/log/backup-cleanup.log"
-```
+Each backup job prunes its own old backups through `prune_backups` in `backup.tf`. Do not add scripts that delete files from `/var/lib/vz/dump`: the former `cleanup-backups.sh` deleted container backups that shared a date with another guest's backup.
 
 ## Storage Strategy
 
