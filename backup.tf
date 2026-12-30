@@ -36,7 +36,10 @@ resource "proxmox_backup_job" "docker" {
 
   mailnotification = "failure"
 
-  exclude_path = ["/data"]
+  # Only the Frigate recordings: DARTH-GAIN keeps users.db and user_* directly in
+  # /data. media, torrents, soulseek and shared are bind mounts, which vzdump
+  # never includes.
+  exclude_path = ["/data/frigate"]
 
   # Daily + Last of each month
   prune_backups = {

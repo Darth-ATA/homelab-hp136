@@ -9,11 +9,11 @@ All backups use `local` (dir-type storage) at `/var/lib/vz/dump/`. ZFS pool stor
 | Resource | Backup Schedule | Storage | Retention Policy |
 |-----------|----------------|---------|------------------|
 | VM 100 (Home Assistant) | Daily 21:00 | local (dir) | Keep last 5 |
-| Container 101 (docker) | Daily 03:00 | local (dir) | Keep daily + monthly (excludes `/data`) |
+| Container 101 (docker) | Daily 03:00 | local (dir) | Keep daily + monthly (excludes `/data/frigate`) |
 | Container 102 (tailscale) | Daily 03:45 | local (dir) | Keep daily + monthly |
 | Container 103 (adguard) | Daily 04:00 | local (dir) | Keep daily + monthly |
 
-**Note:** Docker backup excludes `/data` (media + torrents) — those are replaceable via \*arr downloads. Schedules are staggered off-peak to avoid I/O contention.
+**Note:** Docker backup excludes `/data/frigate` (recordings). `/data/media`, `/data/torrents`, `/data/soulseek` and `/data/shared` are bind mounts, which vzdump never includes: `/data/shared` (Samba) has no backup yet. DARTH-GAIN data (`/data/users.db`, `/data/user_*`) is included. Schedules are staggered off-peak to avoid I/O contention.
 
 ## Restore Procedures
 

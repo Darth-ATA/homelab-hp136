@@ -85,7 +85,7 @@ ssh root@192.168.1.134 "rm /var/lib/vz/dump/vzdump-lxc-<VMID>-<old-date>_*.vma.*
 
 **Historical workaround:** The Docker backup job was removed from Terraform state and config and managed directly in the Proxmox UI.
 
-**Status (resolved):** The `exclude-path` fix is available in `bpg/proxmox` >= 0.119.0. `main.tf` requires `>= 0.125.0, < 0.126.0`, and the Docker backup job is managed by Terraform again as `proxmox_backup_job.docker` in `backup.tf`, with `/data` excluded.
+**Status (resolved):** The `exclude-path` fix is available in `bpg/proxmox` >= 0.119.0. `main.tf` requires `>= 0.125.0, < 0.126.0`, and the Docker backup job is managed by Terraform again as `proxmox_backup_job.docker` in `backup.tf`, with `/data/frigate` excluded.
 
 **Related:** There's a similar issue with the `nodes` attribute on `proxmox_storage` directory-type resources (see `proxmox-storage.tf`).
 
