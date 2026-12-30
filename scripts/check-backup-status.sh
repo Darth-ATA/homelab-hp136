@@ -1,9 +1,10 @@
 #!/bin/bash
 # check-backup-status.sh — Monitor Proxmox backup job status
 #
-# Parses /var/log/pve/tasks/index for vzdump entries in the last 24h
-# and alerts via Telegram when backups fail. Sends recovery notification
-# when all backups return to healthy state.
+# Every guest must have a non-empty backup file written in the last 24h, and
+# its latest vzdump task in /var/log/pve/tasks/index must not have failed.
+# A backup that never ran is therefore reported, not only one that failed.
+# Alerts via Telegram, and notifies recovery when all backups are healthy again.
 #
 # State tracking prevents alert spam (30 min cooldown).
 #
@@ -32,8 +33,9 @@ VMID_NAMES[103]="adguard"
 VMID_NAMES[104]="vaultwarden"
 VMID_NAMES[105]="jellyfin"
 
-INDEX_FILE="/var/log/pve/tasks/index"
-LOG_FILE="/var/log/check-backup-status.log"
+INDEX_FILE="${INDEX_FILE:-/var/log/pve/tasks/index}"
+DUMP_DIR="${DUMP_DIR:-/var/lib/vz/dump}"
+LOG_FILE="${LOG_FILE:-/var/log/check-backup-status.log}"
 
 # Telegram bot (empty = no alerts — sourced from /root/.env)
 TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
@@ -81,11 +83,15 @@ alert_via_telegram() {
         return 0  # Cooldown active
     fi
 
-    curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+    # -f: an HTTP error (bad token, rejected message) must not count as sent
+    if ! curl -sf -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
         --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
         --data-urlencode "text=${message}" \
         --data-urlencode "parse_mode=Markdown" \
-        -o /dev/null 2>/dev/null || log_warn "Failed to send Telegram alert"
+        -o /dev/null 2>/dev/null; then
+        log_warn "Failed to send Telegram alert"
+        return 0
+    fi
 
     LAST_ALERT_TIME="$now"
     write_state "$PREVIOUS_STATE"
@@ -117,7 +123,7 @@ log_ok() {
 check_deps() {
     local -a missing=()
 
-    for cmd in awk logger curl; do
+    for cmd in find logger curl; do
         if ! command -v "$cmd" &>/dev/null; then
             missing+=("$cmd")
         fi
@@ -145,7 +151,7 @@ main() {
     log_info "Checking backup job status..."
 
     local cutoff
-    cutoff=$(date -d '24 hours ago' +%s)
+    cutoff=$(( $(date +%s) - 86400 ))
 
     # Check if index file exists
     if [[ ! -f "$INDEX_FILE" ]]; then
@@ -154,44 +160,36 @@ main() {
         exit 1
     fi
 
-    # Parse PVE task index for vzdump entries in the last 24h
-    # Index line format: UPID:node:pid:pstart:hex_ts:vzdump:vmid:user:... STATUS
-    #
-    # awk approach:
-    #   - Filter by type=vzdump and VMID in our monitored list
-    #   - Extract hex timestamp (field 5 by colon) and convert to epoch
-    #   - Extract status (last whitespace-separated token of the line)
-    #   - Only process entries within the 24h cutoff window
+    # Latest vzdump result per guest in the last 24h (the index is append-only).
+    # Line format: UPID:node:pid:pstart:hex_start:type:vmid:user: hex_end STATUS
     declare -A failures=()
+    local hex_ts type vmid rest status
 
-    while read -r _ vmid status; do
-        if [[ "$status" != "OK" ]]; then
-            failures["$vmid"]="$status"
-            log_warn "Backup FAILED for VM $vmid (${VMID_NAMES[$vmid]:-unknown}): $status"
+    while IFS=: read -r _ _ _ _ hex_ts type vmid _ rest; do
+        [[ "$type" == "vzdump" && -n "${VMID_NAMES[${vmid:-none}]:-}" ]] || continue
+        [[ "$hex_ts" =~ ^[0-9A-Fa-f]+$ ]] && (( 16#$hex_ts >= cutoff )) || continue
+        read -r _ status <<< "$rest" || true
+        if [[ "$status" == "OK" ]]; then
+            unset "failures[$vmid]"
+        else
+            failures["$vmid"]="${status:-no status}"
         fi
-    done < <(awk -F: -v cutoff="$cutoff" '
-        $6 == "vzdump" && $7 ~ /^(100|101|102|103|104|105)$/ {
-            vmid = $7
-            hex_ts = $5
+    done < "$INDEX_FILE"
 
-            # Convert hex timestamp to epoch (works in gawk and mawk)
-            ts = ("0x" hex_ts) + 0
+    for vmid in "${!failures[@]}"; do
+        log_warn "Backup FAILED for VM $vmid (${VMID_NAMES[$vmid]}): ${failures[$vmid]}"
+    done
 
-            # Get status: last whitespace-separated token of entire line
-            n = split($0, parts, " ")
-            status = parts[n]
-            gsub(/[^[:print:]]/, "", status)
-
-            # Only process entries within cutoff window
-            if (ts >= cutoff) {
-                print ts, vmid, status
-            }
-        }
-    ' "$INDEX_FILE" 2>/dev/null) || {
-        log_error "awk parsing of PVE task index failed"
-        echo "ERROR: awk parsing failed" >&2
-        exit 1
-    }
+    # A job that never started leaves no task behind, so check the files too
+    for vmid in "${VMIDS[@]}"; do
+        [[ -z "${failures[$vmid]:-}" ]] || continue
+        if [[ -z "$(find "$DUMP_DIR" -maxdepth 1 -type f -size +0 -mmin -1440 \
+            \( -name "vzdump-lxc-$vmid-*.tar*" -o -name "vzdump-qemu-$vmid-*.vma*" \) \
+            ! -name '*.notes' 2>/dev/null)" ]]; then
+            failures["$vmid"]="no backup file in the last 24h"
+            log_warn "Backup MISSING for VM $vmid (${VMID_NAMES[$vmid]}): ${failures[$vmid]}"
+        fi
+    done
 
     local total_vms=${#VMIDS[@]}
     local failed_count=${#failures[@]}
@@ -224,7 +222,7 @@ EOF
         now_ts=$(date +'%Y-%m-%d %H:%M:%S')
 
         local windows_start
-        windows_start=$(date -d '24 hours ago' +'%Y-%m-%d %H:%M')
+        windows_start=$(printf '%(%Y-%m-%d %H:%M)T' "$cutoff")
 
         # Build failure details string
         local failure_details=""
