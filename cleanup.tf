@@ -294,37 +294,3 @@ resource "null_resource" "journal_vacuum_manual" {
     command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct exec 101 -- /usr/local/bin/cleanup-journal.sh'"
   }
 }
-
-# ============================================================
-# OLD BACKUP RETENTION WEEKLY — Host (keep last 3 per VM/CT)
-# ============================================================
-
-resource "null_resource" "deploy_backup_retention_script" {
-  triggers = {
-    script_version = "v1-weekly-keep3"
-  }
-
-  provisioner "local-exec" {
-    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-backups-old.sh root@${local.host_ip}:/usr/local/bin/cleanup-backups-old.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod +x /usr/local/bin/cleanup-backups-old.sh'"
-  }
-}
-
-resource "null_resource" "backup_retention_cron" {
-  triggers = {
-    cron_spec = "backup retention weekly Saturday 06:00"
-  }
-
-  provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'sh -c \"echo \\\"0 6 * * 6 root /usr/local/bin/cleanup-backups-old.sh\\\" > /etc/cron.d/backup-retention-weekly && chmod 644 /etc/cron.d/backup-retention-weekly\"'"
-  }
-}
-
-resource "null_resource" "backup_retention_manual" {
-  triggers = {
-    manual_trigger = "run backup retention now"
-  }
-
-  provisioner "local-exec" {
-    command = "ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} '/usr/local/bin/cleanup-backups-old.sh'"
-  }
-}
