@@ -125,22 +125,9 @@ If Terraform state drifts from actual:
    terraform apply
    ```
 
-## Backup Cleanup Script
+## Backup Retention
 
-**Location:** `/usr/local/bin/cleanup-backups.sh`
-
-**Retention Policy:** 
-- **Current month:** Keep ALL daily backups
-- **Previous months:** Keep ONLY the LAST backup (highest date) of each month
-
-**Manual execution:**
-```bash
-ssh root@10.10.10.134 "/usr/local/bin/cleanup-backups.sh"
-```
-
-**Scheduled:** Daily at 1:00 AM via cron
-
-**Log file:** `/var/log/backup-cleanup.log`
+Each backup job prunes its own old backups through `prune_backups` in `backup.tf`. The former `cleanup-backups.sh` was removed.
 
 ## Emergency Contacts
 

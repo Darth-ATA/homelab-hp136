@@ -178,7 +178,7 @@ Updating only the RootFolders endpoint is NOT sufficient.
 - **Storage**: All backups use `local` (dir). DO NOT use `local-zfs` — it does NOT support backup content type.
 - **Docker excludes**: `/data/media`, `/data/torrents`, and `/data/soulseek` are all excluded from CT 101 backup (separate datasets, backup independently or not needed). Backup size dropped from ~50GB to ~4.6GB (91% reduction).
 - **Retention**: HA keeps last 5; containers keep daily + monthly
-- **Cleanup**: `/usr/local/bin/cleanup-backups.sh` via cron at 1:00 AM
+- **Retention**: `prune_backups` of each job in `backup.tf`; never delete from the dump directory with a script
 
 ## Networking
 
