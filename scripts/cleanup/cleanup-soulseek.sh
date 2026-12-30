@@ -4,9 +4,10 @@
 #   - /data/soulseek/incomplete/ older than 7 days
 #   - /data/soulseek/failed_imports/ older than 14 days
 
-LOG_FILE="/var/log/soulseek-cleanup.log"
-INCOMPLETE_DIR="/data/soulseek/incomplete"
-FAILED_DIR="/data/soulseek/failed_imports"
+LOG_FILE="${LOG_FILE:-/var/log/soulseek-cleanup.log}"
+SOULSEEK_DIR="${SOULSEEK_DIR:-/data/soulseek}"
+INCOMPLETE_DIR="$SOULSEEK_DIR/incomplete"
+FAILED_DIR="$SOULSEEK_DIR/failed_imports"
 INCOMPLETE_DAYS=7
 FAILED_DAYS=14
 
@@ -18,8 +19,8 @@ if [ -d "$INCOMPLETE_DIR" ]; then
     echo "Removing incomplete: $file" >> "$LOG_FILE"
     rm -f "$file"
   done
-  # Remove empty directories
-  find "$INCOMPLETE_DIR" -type d -empty -delete 2>/dev/null
+  # Remove empty subdirectories, never the root: slskd needs it to start
+  find "$INCOMPLETE_DIR" -mindepth 1 -type d -empty -delete 2>/dev/null
 fi
 
 # Clean failed imports (soularr gave up > 14 days)
@@ -28,8 +29,8 @@ if [ -d "$FAILED_DIR" ]; then
     echo "Removing failed_import: $file" >> "$LOG_FILE"
     rm -f "$file"
   done
-  # Remove empty directories
-  find "$FAILED_DIR" -type d -empty -delete 2>/dev/null
+  # Remove empty subdirectories, never the root: slskd needs it to start
+  find "$FAILED_DIR" -mindepth 1 -type d -empty -delete 2>/dev/null
 fi
 
 echo "=== Soulseek cleanup completed at $(date) ===" >> "$LOG_FILE"

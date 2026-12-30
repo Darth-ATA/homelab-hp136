@@ -11,11 +11,11 @@
 
 resource "null_resource" "deploy_soulseek_cleanup_script" {
   triggers = {
-    script_version = "v1-incomplete7-failed14"
+    script_hash = filebase64sha256("${path.module}/scripts/cleanup/cleanup-soulseek.sh")
   }
 
   provisioner "local-exec" {
-    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-soulseek.sh root@${local.host_ip}:/usr/local/bin/cleanup-soulseek.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'chmod +x /usr/local/bin/cleanup-soulseek.sh'"
+    command = "scp -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no scripts/cleanup/cleanup-soulseek.sh root@${local.host_ip}:/usr/local/bin/cleanup-soulseek.sh && ssh -i ~/.ssh/homelab_key -o StrictHostKeyChecking=no root@${local.host_ip} 'pct push 101 /usr/local/bin/cleanup-soulseek.sh /usr/local/bin/cleanup-soulseek.sh --perms 755'"
   }
 }
 
