@@ -197,7 +197,7 @@ Frigate runs on LXC 101 from `/root/docker/frigate/`. Recordings live in `/data/
 
 The running configuration is `/root/docker/frigate/config/config.yml` (not in git). `docker/frigate/config/config.yml.j2` is its reference copy without credentials: update it after changing the configuration in the Frigate UI.
 
-**While Frigate runs, the host skips its scheduled overnight suspend.** With Frigate stopped, the host suspends from 00:00 to 07:00 and misses the 03:00-04:30 backups.
+The host runs 24/7: it has no scheduled suspend or shutdown (see `power-management.tf`).
 
 ```bash
 # View logs
